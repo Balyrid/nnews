@@ -133,6 +133,18 @@ class WikiTopView(Base):
     rank: Mapped[int] = mapped_column(Integer)
 
 
+class Report(Base):
+    """Günlük rapor (Aşama 4). `data` alanı sitede ve arşivde gösterilen JSON'un tamamıdır."""
+
+    __tablename__ = "reports"
+
+    date: Mapped[str] = mapped_column(String(10), primary_key=True)  # YYYY-MM-DD (İstanbul)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    model: Mapped[str] = mapped_column(String(64), default="")
+    llm: Mapped[bool] = mapped_column(Boolean, default=False)
+    data: Mapped[dict] = mapped_column(JSON)
+
+
 class KnownTicker(Base):
     """KAP bildirimlerinden öğrenilen hisse kodları (sözlükte olmayanlar)."""
 

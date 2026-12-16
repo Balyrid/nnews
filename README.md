@@ -3,9 +3,9 @@
 Türkiye'deki finans/ekonomi/borsa haberlerini birkaç kaynaktan toplayan, aynı olayı anlatan
 haberleri birleştiren, olaylara etki puanı veren ve her sabah günlük rapor yayınlayan site.
 
-> **Durum: Aşama 3** — connector'lar, veritabanı, CLI, tekrar temizliği, hisse kodu çıkarma, olay
-> gruplama, puanlama ve dış sinyaller (Google Trends, en çok okunanlar, Vikipedi). Claude ile günlük
-> rapor ve web sitesi sonraki aşamalarda gelecek. Kaynak araştırması: [docs/kaynak-kesfi.md](docs/kaynak-kesfi.md).
+> **Durum: Aşama 4** — connector'lar, veritabanı, CLI, tekrar temizliği, hisse kodu çıkarma, olay
+> gruplama, puanlama, dış sinyaller (Google Trends, en çok okunanlar, Vikipedi) ve Claude ile günlük
+> rapor. Web sitesi sonraki aşamada gelecek. Kaynak araştırması: [docs/kaynak-kesfi.md](docs/kaynak-kesfi.md).
 
 Yalnızca **başlık, kısa giriş (≤300 karakter) ve link** saklanır; haberlerin tam metni saklanmaz.
 
@@ -52,8 +52,11 @@ cp .env.example .env
 | `python -m app event 279` | Olay detayı: kaynaklar, zaman çizelgesi, "neden üst sırada?" puan dökümü |
 | `python -m app signals` | Dış sinyalleri yeniler (Trends, en çok okunan, Vikipedi) ve olayları yeniden puanlar |
 | `python -m app signals --only wiki` | Tek sinyal: `trends`, `interest`, `popular`, `wiki` |
+| `python -m app.report --date bugün` | Günlük raporu üretir, veritabanına ve `data/reports/GGGG-AA-GG.json`'a yazar |
+| `python -m app.report --date dün --dry-run` | Raporu kaydetmeden yazdırır (`--json` ile JSON, `--no-llm` ile Claude'suz) |
+| `python -m app.report --canli` | "Şu an öne çıkanlar" listesi (son 6 saat, anlık puana göre) |
 | `python -m app recluster` | Penceredeki olayları silip yeniden gruplar (eşik ayarlarken) |
-| `python -m app run` | Zamanlayıcı: her kaynak 15 dk'da bir çekilir, işleme 5 dk'da, sinyaller 30 dk'da bir |
+| `python -m app run` | Zamanlayıcı: her kaynak 15 dk'da bir çekilir, işleme 5 dk'da, sinyaller 30 dk'da bir; rapor her gün 08:00'de |
 
 Zamanlayıcı yerine cron kullanmak isterseniz: [deploy/crontab.example](deploy/crontab.example).
 
@@ -167,6 +170,29 @@ eşleşmeyen olay 0 alır. Her olayın puan dökümü ve eşleşme ayrıntısı 
 (yeni haber olmasa da son 48 saatin olayları yeniden puanlanır). Ağırlıkların toplamının 1 olması
 gerekmez; oranları önemlidir.
 
+## Günlük rapor
+
+Her gün 08:00'de (İstanbul) zamanlayıcı son 24 saatin olaylarını rapor anına göre yeniden puanlar ve
+en önemli 10–15 olayı seçer (`config/report.yaml`: `min_events`, `max_events`, `min_score`).
+Claude'a olay başına en fazla 6 haberin **yalnızca başlığı, kısa girişi (≤300 karakter) ve kaynak adı**,
+olayın hisse kodları ve sinyal özeti gönderilir. Claude her madde için kendi cümleleriyle kısa bir
+başlık, 2–3 cümlelik özet, tek satırlık "Neden önemli?" ve ilgili hisse kodlarını, rapor için de 3–4
+cümlelik "Günün özeti"ni yazar. Aynı olayı anlatan iki girdiyi tek maddede birleştirebilir.
+
+- Çıktı JSON şemasıyla sınırlanır (structured outputs). Model: `claude-opus-5-5`, `effort: medium`.
+- **Kaynak linkleri modelden değil veritabanından gelir**: her maddede o olaya ait tüm linkler vardır.
+  Modelin yazdığı hisse kodları yalnızca olayda gerçekten geçen kodlarla sınırlanır.
+- Claude bir isteği güvenlik sınıflandırıcısı yüzünden reddederse istek sunucu tarafında Anthropic'in
+  önerdiği başka bir modelle yeniden denenir (`claude.fallbacks: default`; kapatmak için `off`).
+- Anahtar yoksa, Claude hata verir ya da reddederse rapor yine üretilir: maddeler olayın temsilci
+  başlığı ve kaynağın kendi kısa girişiyle yazılır, `generator.error` alanı nedeni söyler. Modelin
+  atladığı olaylar da bu şekilde eklenir.
+- Rapor penceresi: tarih D için (D−1 08:00, D 08:00]. Bugünün raporu 08:00'den önce üretilirse pencere
+  o ana kadardır. Geçmiş bir günü yeniden üretmek için `--date 2026-12-15`.
+
+Anahtar `.env` dosyasındaki `ANTHROPIC_API_KEY` değişkeninden okunur (`docker compose` bunu otomatik
+geçirir). Maliyet kabaca: rapor başına ~4–6 bin girdi ve düşünme dahil birkaç bin çıktı belirteci (günde birkaç sent).
+
 ## Kibarlık kuralları
 
 - Her istekte tanımlayıcı bir User-Agent gönderilir (`USER_AGENT` ile değiştirilebilir).
@@ -206,6 +232,7 @@ app/
   embedding.py   fastembed (ONNX) / hashing yedek
   clustering.py  artımlı olay gruplama
   scoring.py     etki puanı ve döküm
+  report/        günlük rapor: builder.py (seçim, birleştirme, kayıt), llm.py (Claude çağrısı), __main__.py (CLI)
   signals/       dış sinyaller: refresh.py (ağdan çek, önbelleğe yaz), compute.py (olaylarla eşleştir),
                  trends_backends.py (trendspy / resmî API iskeleti)
   pipeline.py    işleme hattı (tekrar → hisse → embedding → gruplama → puan)

@@ -6,6 +6,7 @@ from datetime import timedelta
 
 from apscheduler.executors.pool import ThreadPoolExecutor
 from apscheduler.schedulers.blocking import BlockingScheduler
+from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
 from .collector import collect_source
@@ -54,6 +55,24 @@ def run_scheduler() -> None:
 
     sched.add_job(signals_job, IntervalTrigger(minutes=float(sigcfg.get("refresh_minutes", 30))), id="signals",
                   next_run_time=utcnow() + timedelta(minutes=3))
+    from .report import build_report, load_report_config, save_report
+    from .timeutil import to_ist
+
+    rcfg = load_report_config()
+
+    def report_job() -> None:
+        try:
+            pipeline.process()  # rapordan hemen önce son haberler işlenir, puanlar tazelenir
+            report = build_report(Session, to_ist(utcnow()).date(), cfg=rcfg)
+            path = save_report(Session, report, rcfg.get("output_dir"))
+            log.info("Günlük rapor hazır: %d madde, Claude=%s → %s", len(report["items"]),
+                     report["generator"]["llm"], path)
+        except Exception:  # noqa: BLE001
+            log.exception("Günlük rapor üretilemedi")
+
+    hh, mm = (int(x) for x in str(rcfg.get("schedule", "08:00")).split(":"))
+    # Dizüstü uykudaysa uyanınca 3 saat içinde yine çalışır
+    sched.add_job(report_job, CronTrigger(hour=hh, minute=mm, timezone=IST), id="report", misfire_grace_time=3 * 3600)
     # Yeni haber yoksa iş hemen biter (yalnızca puanlar tazelenir)
     sched.add_job(process_job, IntervalTrigger(minutes=5), id="process",
                   next_run_time=utcnow() + timedelta(minutes=1))

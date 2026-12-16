@@ -1,0 +1,20 @@
+# Günlük rapor (Aşama 4)
+schedule: "08:00"          # İstanbul saati; zamanlayıcı her gün bu saatte raporu üretir
+window_hours: 24           # rapor saatinden geriye bakılacak süre
+min_events: 10             # puan eşiğinin altında kalsa da en az bu kadar olay seçilir (varsa)
+max_events: 15
+min_score: 40              # min_events dolduktan sonra bu puanın altındaki olaylar alınmaz
+articles_per_event: 6      # Claude'a olay başına gönderilen en fazla haber (başlık + kısa giriş)
+output_dir: data/reports   # JSON kopyaları (asıl kayıt veritabanında)
+
+claude:
+  model: claude-opus-5-5
+  effort: medium           # low | medium | high | xhigh | max
+  max_tokens: 16000
+  # Model bir isteği güvenlik sınıflandırıcısı nedeniyle reddederse sunucu tarafında başka bir modelle
+  # yeniden dener ("default": Anthropic'in önerdiği model). Kapatmak için: fallbacks: off
+  fallbacks: default
+
+live:
+  hours: 6                 # "Şu an öne çıkanlar": son 6 saatte haber alan olaylar
+  limit: 15
