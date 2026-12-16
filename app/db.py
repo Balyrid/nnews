@@ -79,6 +79,58 @@ class EventRow(Base):
     tickers: Mapped[list] = mapped_column(JSON, default=list)
     score: Mapped[float] = mapped_column(Float, default=0.0, index=True)
     score_breakdown: Mapped[dict] = mapped_column(JSON, default=dict)
+    signals: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)  # Aşama 3: dış sinyal ayrıntıları
+
+
+class TrendingSearch(Base):
+    """Google Trends 'Trending Now' (TR) aramaları."""
+
+    __tablename__ = "trending_searches"
+
+    id: Mapped[str] = mapped_column(String(200), primary_key=True)  # gün:katlanmış anahtar kelime
+    keyword: Mapped[str] = mapped_column(Text)
+    traffic: Mapped[int] = mapped_column(Integer, default=0)
+    news_titles: Mapped[list] = mapped_column(JSON, default=list)
+    first_seen: Mapped[datetime] = mapped_column(UTCDateTime)
+    last_seen: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
+
+
+class TrendInterest(Base):
+    """Anahtar kelime / hisse kodu için Google Trends ilgi sıçraması."""
+
+    __tablename__ = "trend_interest"
+
+    keyword: Mapped[str] = mapped_column(String(64), primary_key=True)
+    fetched_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    recent: Mapped[float] = mapped_column(Float, default=0.0)
+    baseline: Mapped[float] = mapped_column(Float, default=0.0)
+    ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+
+class PopularItem(Base):
+    """Kaynakların 'en çok okunan' listelerinde görülen haberler."""
+
+    __tablename__ = "popular_items"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)  # kaynak + kanonik URL özeti
+    source: Mapped[str] = mapped_column(String(64), index=True)
+    url: Mapped[str] = mapped_column(String(1024), index=True)
+    title: Mapped[str] = mapped_column(Text)
+    best_rank: Mapped[int] = mapped_column(Integer)
+    list_size: Mapped[int] = mapped_column(Integer)
+    first_seen: Mapped[datetime] = mapped_column(UTCDateTime)
+    last_seen: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
+
+
+class WikiTopView(Base):
+    """TR Vikipedi'nin günlük en çok görüntülenen sayfaları (Wikimedia Pageviews API)."""
+
+    __tablename__ = "wiki_top_views"
+
+    day: Mapped[str] = mapped_column(String(10), primary_key=True)  # YYYY-MM-DD
+    article: Mapped[str] = mapped_column(String(512), primary_key=True)
+    views: Mapped[int] = mapped_column(Integer)
+    rank: Mapped[int] = mapped_column(Integer)
 
 
 class KnownTicker(Base):

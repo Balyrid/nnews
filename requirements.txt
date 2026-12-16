@@ -8,3 +8,4 @@ python-dotenv>=1.0
 tzdata>=2024.1
 numpy>=1.26
 fastembed>=0.4
+trendspy>=0.1.6       # Google Trends ilgi verisi (pytrends yerine); pandas getirir

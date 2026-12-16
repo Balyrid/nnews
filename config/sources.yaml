@@ -7,6 +7,7 @@
 #   enabled       true/false
 #   homepage      kaynağın ana sayfası (arayüzde gösterilir)
 #   interval_minutes  (opsiyonel) çekim aralığı, varsayılan defaults.interval_minutes
+#   popular       (opsiyonel) "en çok okunan" listeleri: type rss (url) | html (url + selector)
 # Diğer alanlar connector tipine özeldir (aşağıdaki örneklere bakın).
 
 defaults:
@@ -31,7 +32,9 @@ sources:
       - https://tr.investing.com/rss/news_14.rss    # Ekonomi
       - https://tr.investing.com/rss/news_1.rss     # Döviz
       - https://tr.investing.com/rss/news_356.rss   # Şirket
-    # Aşama 3 (en çok okunan sinyali) için: https://tr.investing.com/rss/news_285.rss
+    popular:                                        # "en çok okunan" sinyali (Aşama 3)
+      - type: rss
+        url: https://tr.investing.com/rss/news_285.rss  # En Popüler Haberler
 
   - id: ekonomim
     name: ekonomim
@@ -48,6 +51,10 @@ sources:
     enabled: true
     feeds:
       - https://www.cnbce.com/rss
+    popular:
+      - type: html
+        url: https://www.cnbce.com/
+        selector: ".trend-news a[href]"               # ana sayfadaki "TREND HABERLER"
 
   - id: bloomberght
     name: Bloomberg HT
@@ -56,6 +63,11 @@ sources:
     enabled: true
     feeds:
       - https://www.bloomberght.com/rss
+    popular:
+      - type: html
+        url: https://www.bloomberght.com/
+        # ana sayfadaki "En Çok Okunanlar → Bugün" (ayrı /most-read-news adresi robots.txt ile yasak)
+        selector: 'div.tab-content[data-id="tab-today"] a[href]'
 
   - id: matriks
     name: Matriks Haberler

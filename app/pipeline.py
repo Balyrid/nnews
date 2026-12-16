@@ -18,6 +18,8 @@ from .db import ArticleEmbedding, ArticleRow, EventRow, KnownTicker
 from .embedding import Embedder, from_bytes, make_embedder, to_bytes
 from .scoring import EventFacts, load_scoring_config, score_event
 from .settings import get_settings
+from .signals.compute import compute_signals
+from .signals.refresh import load_signals_config
 from .textfeat import key_numbers, key_terms, normalize_title, overlap
 from .tickers import TickerExtractor, learn_from_kap
 from .timeutil import utcnow
@@ -56,8 +58,9 @@ def _embed_text(a: ArticleRow, summary_chars: int) -> str:
 class Pipeline:
     def __init__(self, Session: sessionmaker[Session], *, clustering_cfg: dict | None = None,
                  scoring_cfg: dict | None = None, embedder: Embedder | None = None,
-                 companies_csv: Path | None = None) -> None:
+                 companies_csv: Path | None = None, signals_cfg: dict | None = None) -> None:
         self.Session = Session
+        self.sigcfg = signals_cfg if signals_cfg is not None else load_signals_config()
         self.ccfg = clustering_cfg if clustering_cfg is not None else load_clustering_config()
         self.scfg = scoring_cfg if scoring_cfg is not None else load_scoring_config()
         self.cluster_cfg = ClusterConfig.from_dict(self.ccfg)
@@ -290,9 +293,11 @@ class Pipeline:
     def rescore(self, s: Session, now: datetime) -> int:
         since = now - timedelta(hours=48)
         events = list(s.scalars(select(EventRow).where(EventRow.last_seen >= since.replace(tzinfo=None))))
+        signals = compute_signals(s, events, self.sigcfg, now) if self.sigcfg else {}
         for ev in events:
+            ev.signals = signals.get(ev.id) or None
             facts = EventFacts(n_sources=ev.n_sources, n_articles=ev.n_articles, first_seen=ev.first_seen,
-                               last_seen=ev.last_seen, tickers=ev.tickers or [])
+                               last_seen=ev.last_seen, tickers=ev.tickers or [], extra=ev.signals)
             ev.score, ev.score_breakdown = score_event(facts, self.scfg, now)
         return len(events)
 

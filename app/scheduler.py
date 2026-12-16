@@ -42,6 +42,18 @@ def run_scheduler() -> None:
         except Exception:  # noqa: BLE001
             log.exception("İşleme başarısız")
 
+    from .signals.refresh import SignalRefresher, load_signals_config
+
+    sigcfg = load_signals_config()
+    refresher = SignalRefresher(Session, client, sources, cfg=sigcfg)
+
+    def signals_job() -> None:
+        st = refresher.run()  # her sinyal kendi hatasını yakalar
+        log.info("Sinyaller: %d trend, %d ilgi, %d popüler, vikipedi %s%s", st.trending, st.interest, st.popular,
+                 st.wiki_days or "-", f" | hatalar: {st.errors}" if st.errors else "")
+
+    sched.add_job(signals_job, IntervalTrigger(minutes=float(sigcfg.get("refresh_minutes", 30))), id="signals",
+                  next_run_time=utcnow() + timedelta(minutes=3))
     # Yeni haber yoksa iş hemen biter (yalnızca puanlar tazelenir)
     sched.add_job(process_job, IntervalTrigger(minutes=5), id="process",
                   next_run_time=utcnow() + timedelta(minutes=1))

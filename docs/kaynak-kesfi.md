@@ -25,3 +25,14 @@ HTML, Fintables, Investing HTML) ev IP'sinden sonuç farklı olabilir.
   `KAP:` önekli satırlar düşük ağırlıkla alınacak ya da yapılandırmadan filtrelenebilecek.
 - Kibarlık: tüm kaynaklar 15 dk aralıkla, kaynak başına tek istek (+ popüler için bir istek),
   istekler arası bekleme ve robots.txt kontrolü.
+
+## Ek: Aşama 3 sinyal kaynakları (16.12.2026)
+
+| Sinyal | Uç nokta | Durum |
+|---|---|---|
+| Google Trends – Trending Now | `https://trends.google.com/trending/rss?geo=TR` (resmî RSS, `ht:` ad alanı: `approx_traffic`, `news_item_title`) | Çalışıyor, ~10 arama |
+| Google Trends – ilgi | `trendspy` `interest_over_time` (en fazla 5 kelime/istek) | Çalışıyor. `trending_now` bozuk (TypeError) → RSS kullanılıyor |
+| Investing en popüler | `https://tr.investing.com/rss/news_285.rss` | 10 haber |
+| CNBC-e trend haberler | ana sayfa `.trend-news a[href]` | 5 haber, mutlak URL |
+| Bloomberg HT en çok okunanlar | ana sayfa `div.tab-content[data-id="tab-today"] a[href]` | 5 haber, göreli URL. `/most-read-news` robots.txt'te yasak |
+| TR Vikipedi | `wikimedia.org/api/rest_v1/metrics/pageviews/top/tr.wikipedia/all-access/YYYY/MM/DD` | Günde 1 istek. Sayfa başına uç nokta bu IP'den sık 429 veriyor, kullanılmıyor |

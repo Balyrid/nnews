@@ -1,0 +1,35 @@
+# Dış sinyaller (Aşama 3). Veriler önbelleğe alınır; puanlama ağa çıkmadan önbellekten yapılır.
+refresh_minutes: 30           # zamanlayıcıda sinyal yenileme aralığı
+
+google_trends:
+  enabled: true
+  # Google'ın resmî "Trending Now" RSS beslemesi (TR'de şu an yükselen aramalar ve ilgili haber başlıkları)
+  trending_rss: https://trends.google.com/trending/rss?geo=TR
+  trending_lookback_hours: 24
+  # Anahtar kelime ilgisi: trendspy (varsayılan) | official (resmî Google Trends API alfa iskeleti) | none
+  backend: trendspy
+  geo: TR
+  interest_refresh_minutes: 120
+  timeframe: "now 7-d"        # saatlik veri; son `recent_hours` saat, öncesinin ortalamasıyla kıyaslanır
+  recent_hours: 6
+  request_delay_seconds: 5    # Trends istekleri arası bekleme (hız sınırı)
+  keywords: [dolar, euro, altın, faiz, enflasyon, borsa, BIST]
+  max_tickers: 10             # ayrıca o günün en çok olayda geçen hisse kodları sorgulanır
+  # Bir olayın, trend aramasıyla eşleşmesi için arama kelimelerinin bu oranı olay metninde geçmeli
+  min_term_match: 0.6
+  max_token_df: 0.03
+
+en_cok_okunan:
+  enabled: true
+  lookback_hours: 24          # bu süre içinde popüler listede görülen haberler sayılır
+  # Listeler config/sources.yaml'da her kaynağın `popular:` alanında tanımlıdır.
+
+wikipedia:
+  enabled: true
+  project: tr.wikipedia
+  # Günlük "en çok görüntülenen 1000 sayfa" listesi kullanılır (günde 1 istek; Wikimedia hız sınırlarına uygun).
+  # Sıçrama = sayfanın günlük görüntülenmesi / önceki günlerdeki ortalaması (listede yoksa listenin en düşüğü).
+  history_days: 7
+  min_spike_ratio: 2.0         # en az 2 kat sıçrama yoksa sinyal sayılmaz (ülke/şehir sayfaları gürültüsü)
+  max_token_df: 0.03          # son 36 saatteki başlıkların %3'ünden fazlasında geçen kelimeler eşleşme için yetersiz
+  ignore_titles: [Anasayfa, Türkiye, Recep_Tayyip_Erdoğan, Yapay_zekâ, Cinsel_ilişki, XHamster]

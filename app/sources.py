@@ -9,7 +9,7 @@ from .connectors import REGISTRY, Connector, SourceConfig
 from .http import PoliteClient
 from .settings import get_settings
 
-COMMON_KEYS = {"id", "name", "type", "enabled", "homepage", "interval_minutes", "summary_max_chars"}
+COMMON_KEYS = {"id", "name", "type", "enabled", "homepage", "interval_minutes", "summary_max_chars", "popular"}
 
 
 def load_sources(path: Path | None = None) -> tuple[dict, list[SourceConfig]]:
@@ -35,6 +35,7 @@ def load_sources(path: Path | None = None) -> tuple[dict, list[SourceConfig]]:
                 interval_minutes=int(raw.get("interval_minutes", defaults.get("interval_minutes", 15))),
                 summary_max_chars=int(raw.get("summary_max_chars", defaults.get("summary_max_chars", 300))),
                 options={k: v for k, v in raw.items() if k not in COMMON_KEYS},
+                popular=list(raw.get("popular") or []),
             )
         )
     return defaults, sources

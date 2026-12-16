@@ -38,7 +38,11 @@ def sig_tazelik(ev: EventFacts, p: dict, now: datetime):
 def _from_extra(name: str) -> SignalFn:
     def fn(ev: EventFacts, p: dict, now: datetime):
         v = (ev.extra or {}).get(name)
-        return None if v is None else (v, max(0.0, min(1.0, float(v))))
+        if v is None:
+            return None
+        if isinstance(v, dict):  # {"value": .., "detail": {..}}
+            return v.get("detail") or {}, max(0.0, min(1.0, float(v.get("value", 0.0))))
+        return v, max(0.0, min(1.0, float(v)))
     return fn
 
 

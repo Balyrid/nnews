@@ -19,6 +19,7 @@ class SourceConfig:
     interval_minutes: int = 15
     summary_max_chars: int = 300
     options: dict[str, Any] = field(default_factory=dict)
+    popular: list[dict[str, Any]] = field(default_factory=list)
 
     def opt(self, key: str, default: Any = None) -> Any:
         return self.options.get(key, default)

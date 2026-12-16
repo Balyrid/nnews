@@ -120,12 +120,32 @@ def cmd_event(args) -> int:
           f"{_fmt(ev.first_seen)} → {_fmt(ev.last_seen)} | hisseler: {', '.join(ev.tickers) or '-'}")
     print("Neden bu puan?")
     for name, b in sorted((ev.score_breakdown or {}).items(), key=lambda x: -x[1]["katki"]):
-        print(f"  {name:14s} ham={b['ham']!s:8s} değer={b['deger']:.2f} ağırlık={b['agirlik']:.2f} katkı={b['katki']:5.1f}")
+        raw = b["ham"] if not isinstance(b["ham"], dict) else ", ".join(f"{k}={v}" for k, v in b["ham"].items())
+        print(f"  {name:14s} değer={b['deger']:.2f} ağırlık={b['agirlik']:.2f} katkı={b['katki']:5.1f}  ({raw})")
     print("Zaman çizelgesi:")
     for a in arts:
         dup = " (tekrar)" if a.duplicate_of else ""
         print(f"  {_fmt(a.published_at or a.fetched_at)}  {a.source:11s} {a.title}{dup}")
         print(f"  {'':12s} {a.url}")
+    return 0
+
+
+def cmd_signals(args) -> int:
+    from .signals.refresh import SignalRefresher
+
+    Session = init_db()
+    defaults, sources = load_sources()
+    client = make_client(defaults)
+    try:
+        st = SignalRefresher(Session, client, sources).run(only=args.only)
+    finally:
+        client.close()
+    print(f"trend arama: {st.trending} | ilgi: {st.interest} kelime | popüler: {st.popular} | "
+          f"vikipedi günleri: {', '.join(st.wiki_days) or '-'}")
+    for e in st.errors:
+        print(f"  HATA {e}", file=sys.stderr)
+    if not args.no_rescore:
+        _print_stats(_pipeline().process())
     return 0
 
 
@@ -172,6 +192,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("id", type=int)
     p.set_defaults(func=cmd_event)
 
+    p = sub.add_parser("signals", help="Dış sinyalleri yenile (Google Trends, en çok okunan, Vikipedi) ve puanla")
+    p.add_argument("--only", choices=["trends", "interest", "popular", "wiki"], help="yalnızca bir sinyal")
+    p.add_argument("--no-rescore", action="store_true", help="yeniledikten sonra puanları güncelleme")
+    p.set_defaults(func=cmd_signals)
     p = sub.add_parser("run", help="Zamanlayıcıyı başlat (15 dk'da bir toplama)")
     p.set_defaults(func=cmd_run)
 
