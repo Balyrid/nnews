@@ -56,6 +56,7 @@ cp .env.example .env
 | `python -m app signals --only wiki` | Tek sinyal: `trends`, `interest`, `popular`, `wiki` |
 | `python -m app.report --date bugün` | Günlük raporu üretir, veritabanına ve `data/reports/GGGG-AA-GG.json`'a yazar |
 | `python -m app.report --date dün --dry-run` | Raporu kaydetmeden yazdırır (`--json` ile JSON, `--no-llm` ile Claude'suz) |
+| `python -m app.report --date bugün --gonder` | Raporu üretir ve Telegram/e-postaya gönderir |
 | `python -m app.report --canli` | "Şu an öne çıkanlar" listesi (son 6 saat, anlık puana göre) |
 | `python -m app web` | Web sitesini başlatır: http://localhost:8000 |
 | `python -m app recluster` | Penceredeki olayları silip yeniden gruplar (eşik ayarlarken) |
@@ -135,7 +136,7 @@ normalize edilir, puan ağırlıklı ortalamadır.
 | `google_trends` | 0.15 | aşağıdaki iki yoldan yüksek olanı |
 | `en_cok_okunan` | 0.15 | olayın bir haberi kaynağın "en çok okunan" listesinde: 1. sıra 0.6, listenin sonu 0.3; birden çok liste birikir |
 | `wikipedia` | 0.05 | olayla eşleşen TR Vikipedi sayfasının görüntülenme sıçraması: log2(oran)/3 (2x → 0.33, 8x → 1) |
-| `site_tiklanma` | 0.05 | Aşama 6 |
+| `site_tiklanma` | 0.05 | sitede olay sayfasının açılması + kaynak linkine tıklanması, son 24 saat: log(1+n)/log(51) (50 tıklama → 1). Sitenin toplam tıklaması 20'nin altındaysa sinyal hesaba katılmaz |
 
 **Google Trends** iki yoldan gelir:
 1. *Trending Now*: Google'ın resmî TR RSS'i (`trends.google.com/trending/rss?geo=TR`). Aramanın
@@ -209,7 +210,8 @@ evdeki diğer cihazlardan http://<bilgisayarın-ip'si>:8000.
 | `/olay/82` | Olayın tüm kaynakları, zaman çizelgesi ve "Neden üst sırada?" puan dökümü |
 | `/hisse/THYAO` | Hissenin son 30 gündeki olayları ve geçtiği rapor maddeleri |
 | `/yonetim` | Kaynak durumu: son başarılı çekim, son 24 saatteki haber sayısı, son hata; dış sinyallerin tazeliği |
-| `/api/canli`, `/api/rapor/2026-12-16` | Aynı verinin JSON hali |
+| `/paylasim/2026-12-16` | X dizisi ve Instagram açıklaması, kopyala düğmeleriyle (rapor sayfasından bağlantı var) |
+| `/api/canli`, `/api/rapor/2026-12-16`, `/api/paylasim/2026-12-16` | Aynı verinin JSON hali |
 
 - Her olayın solundaki sayı etki puanı, altındaki şerit puanın sinyallere göre dağılımıdır
   (kehribar: kaynak sayısı, camgöbeği: Google Trends, gül: en çok okunan, mor: Vikipedi, gri: tazelik).
@@ -218,6 +220,49 @@ evdeki diğer cihazlardan http://<bilgisayarın-ip'si>:8000.
   (Google Fonts gibi dış istek yok).
 - `/yonetim` için `.env` içinde `ADMIN_PASSWORD` verirseniz tarayıcı kullanıcı adı/şifre sorar
   (kullanıcı adı `ADMIN_USER`, varsayılan `admin`). Siteyi ev dışına açacaksanız şifre verin.
+
+### Tıklama sayımı ve gizlilik (KVKK)
+
+Puandaki `site_tiklanma` sinyali sitedeki ilgiden gelir. Sayım kişisel veri tutmayacak şekilde kurulu:
+
+- Çerez, yerel depo kimliği, parmak izi ya da üçüncü taraf analiz aracı yok.
+- Olay sayfası açılınca ve bir kaynak linkine tıklanınca tarayıcı `/t` adresine yalnızca olay
+  numarasını ve türünü gönderir (`navigator.sendBeacon`).
+- Sunucu aynı kişinin tekrarlarını ayıklamak için IP + tarayıcı + olay bilgisini, her gün yeniden
+  üretilen ve yalnızca bellekte duran bir tuzla SHA-256'dan geçirir. Tuz gün sonunda atılır; IP ve
+  özet ne veritabanına ne loga yazılır. Veritabanında kalan tek şey "olay × saat × tür → sayı"dır.
+- Tarayıcısında "Do Not Track" ya da "Global Privacy Control" açık olanlar hiç sayılmaz. Botlar da sayılmaz.
+- Sayılar 90 gün sonra silinir (her gece 04:10). Olaylar birleşirse tıklamaları da birleşir.
+
+Bu haliyle sayım tek tek kişileri tanımlamadığı için çerez onay penceresi gerekmez; yine de siteyi
+herkese açacaksanız gizlilik metninize bu maddeleri eklemeniz iyi olur.
+
+## Bildirimler ve paylaşım metinleri
+
+Günlük rapor hazır olunca Telegram'a ve/veya e-postaya gönderilebilir. İkisi de varsayılan olarak kapalı.
+
+1. `config/notify.yaml` içinde `telegram.enabled` ve/veya `email.enabled` değerini `true` yapın;
+   `site_url`'i sitenin adresine çevirin (mesajlardaki "Raporun tamamı" bağlantısı için).
+2. Gizli bilgileri `.env`'e yazın:
+   - Telegram: [@BotFather](https://t.me/BotFather)'dan bot açın, `TELEGRAM_BOT_TOKEN`'a token'ı,
+     `TELEGRAM_CHAT_ID`'ye sohbet kimliğini ya da `@kanal_adi`'nı yazın (kanalda botu yönetici yapın).
+   - E-posta: `SMTP_HOST`, `SMTP_PORT` (587, STARTTLS), `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`,
+     `SMTP_TO` (virgülle birden çok alıcı). Gmail için normal şifre değil "uygulama şifresi" gerekir.
+3. `docker compose up -d collector` ile yeniden başlatın. Rapor 08:00'de üretilince gönderilir.
+
+Elle denemek için:
+
+```bash
+python -m app.report --date bugün --gonder
+```
+
+`--gonder`, `notify.yaml`'da kapalı olan kanallara da `.env`'de ayarı varsa gönderir. Bir kanal hata
+verirse diğeri yine denenir; sonuç ekrana ve loga yazılır (token loglara yazılmaz).
+
+X ve Instagram için hazır metinler Claude kullanmadan rapordan üretilir: sitede `/paylasim/GGGG-AA-GG`,
+JSON olarak `/api/paylasim/GGGG-AA-GG`, terminalde `python -m app.report --date bugün --dry-run --paylasim`.
+X gönderileri 280 karakteri aşmaz (bağlantı 23 karakter sayılır); Instagram metni 2200 karakteri aşmaz.
+Etiketler `config/notify.yaml` → `captions.hashtags`. Otomatik paylaşım yapılmaz; metni kopyalayıp siz paylaşırsınız.
 
 ## Kibarlık kuralları
 
@@ -262,6 +307,9 @@ app/
   report/        günlük rapor: builder.py (seçim, birleştirme, kayıt), llm.py (Claude çağrısı), __main__.py (CLI)
   signals/       dış sinyaller: refresh.py (ağdan çek, önbelleğe yaz), compute.py (olaylarla eşleştir),
                  trends_backends.py (trendspy / resmî API iskeleti)
+  clicks.py      çerezsiz tıklama sayımı
+  notify.py      Telegram / e-posta gönderimi
+  captions.py    X ve Instagram paylaşım metinleri
   pipeline.py    işleme hattı (tekrar → hisse → embedding → gruplama → puan)
   db.py          SQLAlchemy şeması (SQLite → Postgres'e geçilebilir)
   collector.py   toplama; hatalar kaynak bazında izole
@@ -271,6 +319,9 @@ config/
   sources.yaml        kaynaklar
   clustering.yaml     gruplama eşikleri
   scoring.yaml        puan ağırlıkları
+  signals.yaml        dış sinyaller ve site tıklaması
+  report.yaml         günlük rapor (saat, olay sayısı, Claude modeli)
+  notify.yaml         Telegram / e-posta / paylaşım metni ayarları
   bist_companies.csv  hisse kodu sözlüğü
 tests/
 ```

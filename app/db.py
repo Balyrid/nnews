@@ -133,6 +133,17 @@ class WikiTopView(Base):
     rank: Mapped[int] = mapped_column(Integer)
 
 
+class ClickCount(Base):
+    """Çerezsiz tıklama sayacı (Aşama 6): yalnızca olay × saat × tür başına toplam; kişi verisi yok."""
+
+    __tablename__ = "click_counts"
+
+    event_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    hour: Mapped[datetime] = mapped_column(UTCDateTime, primary_key=True)  # saat başına yuvarlanmış
+    kind: Mapped[str] = mapped_column(String(8), primary_key=True)        # out: kaynağa çıkış, view: olay sayfası
+    count: Mapped[int] = mapped_column(Integer, default=0)
+
+
 class Report(Base):
     """Günlük rapor (Aşama 4). `data` alanı sitede ve arşivde gösterilen JSON'un tamamıdır."""
 

@@ -24,6 +24,30 @@
     });
   }
 
+  // Çerezsiz tıklama sayımı: yalnızca olay numarası ve tür gönderilir (kimlik yok).
+  var beacon = function (eventId, kind) {
+    if (!eventId || navigator.doNotTrack === "1" || navigator.globalPrivacyControl) return;
+    var body = JSON.stringify({ e: Number(eventId), k: kind });
+    if (navigator.sendBeacon) navigator.sendBeacon("/t", body);
+    else fetch("/t", { method: "POST", body: body, keepalive: true });
+  };
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest && ev.target.closest("a[data-out]");
+    if (a) beacon(a.dataset.out, "out");
+  });
+  var viewed = document.querySelector("[data-view]");
+  if (viewed) beacon(viewed.dataset.view, "view");
+
+  // Paylaşım metni kopyalama
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest && ev.target.closest("[data-copy]");
+    if (!b) return;
+    var area = document.getElementById(b.dataset.copy);
+    var done = function () { var t = b.textContent; b.textContent = "Kopyalandı"; setTimeout(function () { b.textContent = t; }, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(area.value).then(done);
+    else { area.select(); document.execCommand("copy"); done(); }
+  });
+
   // "Şu an öne çıkanlar": sayfa açıkken birkaç dakikada bir yenilenir
   var live = document.querySelector("[data-live]");
   if (live) {

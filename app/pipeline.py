@@ -14,6 +14,7 @@ from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from .clustering import Cluster, ClusterConfig, Item, assign
+from .clicks import move_clicks
 from .db import ArticleEmbedding, ArticleRow, EventRow, KnownTicker
 from .embedding import Embedder, from_bytes, make_embedder, to_bytes
 from .scoring import EventFacts, load_scoring_config, score_event
@@ -233,6 +234,7 @@ class Pipeline:
                     continue
                 keep, drop = (other_id, eid) if other_id < eid else (eid, other_id)
                 s.execute(update(ArticleRow).where(ArticleRow.event_id == drop).values(event_id=keep))
+                move_clicks(s, drop, keep)
                 s.delete(s.get(EventRow, drop))
                 for item in alive[drop].items:
                     alive[keep].add(item)

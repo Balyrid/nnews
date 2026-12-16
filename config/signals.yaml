@@ -33,3 +33,9 @@ wikipedia:
   min_spike_ratio: 2.0         # en az 2 kat sıçrama yoksa sinyal sayılmaz (ülke/şehir sayfaları gürültüsü)
   max_token_df: 0.03          # son 36 saatteki başlıkların %3'ünden fazlasında geçen kelimeler eşleşme için yetersiz
   ignore_titles: [Anasayfa, Türkiye, Recep_Tayyip_Erdoğan, Yapay_zekâ, Cinsel_ilişki, XHamster]
+
+site_tiklanma:
+  enabled: true
+  lookback_hours: 24          # son 24 saatteki tıklamalar (olay sayfası açılışı + kaynak linkine çıkış)
+  min_total: 20               # sitede toplam bu kadar tıklama yoksa sinyal hesaba katılmaz
+  cap: 50                     # bir olayda 50 tıklama = tam puan (logaritmik)

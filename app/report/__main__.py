@@ -36,6 +36,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--no-llm", action="store_true", help="Claude'u çağırma (kaynak başlıklarıyla rapor)")
     p.add_argument("--dry-run", action="store_true", help="kaydetme, yalnızca yazdır")
     p.add_argument("--json", action="store_true", help="çıktıyı JSON olarak yazdır")
+    p.add_argument("--gonder", action="store_true",
+                   help="kaydettikten sonra Telegram/e-postaya gönder (config/notify.yaml'da kapalı olsa bile)")
+    p.add_argument("--paylasim", action="store_true", help="X ve Instagram paylaşım metinlerini yazdır")
     p.add_argument("--canli", action="store_true", help="'Şu an öne çıkanlar' listesini yazdır")
     args = p.parse_args(argv)
     setup_logging()
@@ -63,6 +66,21 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
         print_report(report)
+    if args.paylasim:
+        from ..captions import captions
+        from ..notify import load_notify_config
+
+        ncfg = load_notify_config()
+        c = captions(report, ncfg.get("site_url", ""), ncfg.get("captions", {}) or {})
+        print("\n--- X dizisi ---")
+        for i, post in enumerate(c["x_dizi"], start=1):
+            print(f"[{i}] ({len(post)} karakter)\n{post}\n")
+        print("--- Instagram ---\n" + c["instagram"])
+    if args.gonder and report["items"] and not args.dry_run:
+        from ..notify import send_all
+
+        for name, result in send_all(report, force=True).items():
+            print(f"{name}: {result}", file=sys.stderr)
     return 0 if report["items"] else 1
 
 

@@ -2,7 +2,7 @@
 {% from "_scorebar.html" import scorebar %}
 {% block title %}{{ ev.title }} · Finans Haber Radarı{% endblock %}
 {% block main %}
-<article class="event narrow">
+<article class="event narrow" data-view="{{ ev.id }}">
   <header class="event-head">
     {{ scorebar(ev.score, ev.score_breakdown) }}
     <div>

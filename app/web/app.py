@@ -4,18 +4,20 @@
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import secrets
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session, sessionmaker
 
+from ..clicks import ClickCounter
 from ..db import EventRow, Report, init_db
 from ..report import load_report_config
 from ..settings import get_settings
@@ -170,6 +172,45 @@ def create_app(Session: sessionmaker[Session] | None = None) -> FastAPI:
         if rep is None:
             return JSONResponse({"hata": "rapor yok"}, status_code=404)
         return rep.data
+
+    clicks = ClickCounter(Session)
+
+    @app.post("/t", status_code=204)
+    async def track(request: Request):
+        """Çerezsiz tıklama sayacı (navigator.sendBeacon). Gövde: {"e": olay_id, "k": "out"|"view"}."""
+        try:
+            body = json.loads((await request.body())[:200] or b"{}")
+            eid, kind = int(body.get("e")), str(body.get("k"))
+        except (ValueError, TypeError, AttributeError):
+            return Response(status_code=204)
+        dnt = request.headers.get("dnt") == "1" or request.headers.get("sec-gpc") == "1"
+        ip = request.client.host if request.client else ""
+        clicks.record(eid, kind, ip=ip, user_agent=request.headers.get("user-agent", ""), dnt=dnt)
+        return Response(status_code=204)
+
+    from ..captions import captions as make_captions
+    from ..notify import load_notify_config
+
+    ncfg = load_notify_config()
+
+    def _captions(day: str):
+        with Session() as s:
+            rep = s.get(Report, day) if _DATE.match(day) else None
+        if rep is None:
+            return None
+        return make_captions(rep.data, str(ncfg.get("site_url", "")).rstrip("/"), ncfg.get("captions", {}) or {})
+
+    @app.get("/api/paylasim/{day}")
+    def api_captions(day: str):
+        c = _captions(day)
+        return c if c else JSONResponse({"hata": "rapor yok"}, status_code=404)
+
+    @app.get("/paylasim/{day}", response_class=HTMLResponse)
+    def captions_page(request: Request, day: str):
+        c = _captions(day)
+        if c is None:
+            raise HTTPException(404)
+        return render(request, "captions.html", c=c, day=day)
 
     @app.get("/saglik")
     def health():

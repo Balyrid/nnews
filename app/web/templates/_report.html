@@ -6,6 +6,7 @@
     <p class="report-sub">
       Saat {{ report.window.end|saat }} itibarıyla son 24 saatin {{ report["items"]|length }} olayı.
       {% if not report.generator.llm %}Bu rapor Claude olmadan, kaynak başlıklarıyla hazırlandı.{% endif %}
+      <a href="/paylasim/{{ report.date }}">Paylaşım metinleri</a>
     </p>
   </header>
   {% if report.summary %}

@@ -262,4 +262,23 @@ def compute_signals(s: Session, events: list[EventRow], cfg: dict, now: datetime
         q = select(ArticleRow).where(ArticleRow.event_id.in_(ids[i:i + 500]), ArticleRow.is_noise.is_(False))
         for a in s.scalars(q):
             members[a.event_id].append(a)
-    return {ev.id: comp.compute(comp.event_text(ev, members[ev.id])) for ev in events}
+    out = {ev.id: comp.compute(comp.event_text(ev, members[ev.id])) for ev in events}
+    _add_site_clicks(s, out, cfg.get("site_tiklanma", {}) or {}, now)
+    return out
+
+
+def _add_site_clicks(s: Session, out: dict[int, dict], c: dict, now: datetime) -> None:
+    """Sitedeki çerezsiz tıklamalar: olay sayfası açılışı + kaynağa çıkış. Site toplamda yeterince
+    tıklanmıyorsa (yeni kurulum) sinyal hesaba katılmaz, birkaç tıklama sıralamayı oynatmasın."""
+    if not c.get("enabled", True):
+        return
+    from ..clicks import event_clicks
+
+    clicks = event_clicks(s, now - timedelta(hours=float(c.get("lookback_hours", 24))))
+    if sum(clicks.values()) < int(c.get("min_total", 20)):
+        return
+    cap = float(c.get("cap", 50))
+    for eid, sig in out.items():
+        n = clicks.get(eid, 0)
+        sig["site_tiklanma"] = {"value": round(min(1.0, math.log1p(n) / math.log1p(cap)), 4),
+                                "detail": {"tiklama": n} if n else {}}

@@ -67,8 +67,21 @@ def run_scheduler() -> None:
             path = save_report(Session, report, rcfg.get("output_dir"))
             log.info("Günlük rapor hazır: %d madde, Claude=%s → %s", len(report["items"]),
                      report["generator"]["llm"], path)
+            if report["items"]:
+                from .notify import send_all
+
+                for name, result in send_all(report).items():
+                    log.info("Rapor %s: %s", name, result)
         except Exception:  # noqa: BLE001
             log.exception("Günlük rapor üretilemedi")
+
+    def prune_job() -> None:
+        from .clicks import prune
+
+        with Session.begin() as s:
+            prune(s, days=90)
+
+    sched.add_job(prune_job, CronTrigger(hour=4, minute=10, timezone=IST), id="prune_clicks")
 
     hh, mm = (int(x) for x in str(rcfg.get("schedule", "08:00")).split(":"))
     # Dizüstü uykudaysa uyanınca 3 saat içinde yine çalışır

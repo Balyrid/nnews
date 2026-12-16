@@ -1,0 +1,19 @@
+# Aşama 6: rapor çıkışları. Gizli bilgiler (token, şifre) .env'de durur, burada değil.
+site_url: http://localhost:8000   # mesajlardaki "olay sayfası" linkleri için; dışarıya açıksa kendi adresiniz
+
+telegram:
+  enabled: false
+  # .env: TELEGRAM_BOT_TOKEN (BotFather'dan) ve TELEGRAM_CHAT_ID (kanal için @kanaladi ya da sayısal id)
+  max_items: 10
+  disable_preview: true
+
+email:
+  enabled: false
+  # .env: SMTP_HOST, SMTP_PORT (587), SMTP_USER, SMTP_PASSWORD, SMTP_FROM, SMTP_TO (virgülle ayrılmış)
+  starttls: true
+  subject: "Finans Haber Radarı — {tarih}"
+
+captions:
+  hashtags: ["#borsa", "#ekonomi"]   # her paylaşıma eklenir; hisse kodları ayrıca #THYAO biçiminde eklenir
+  x_max_items: 5                     # X dizisi: özet + ilk 5 olay
+  instagram_max_items: 8

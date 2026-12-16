@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Paylaşım metinleri · {{ day|uzun_tarih }}{% endblock %}
+{% block main %}
+<div class="narrow captions">
+  <h1>Paylaşım metinleri</h1>
+  <p class="lead">{{ day|uzun_tarih }} raporundan. Kopyalayıp düzenleyebilirsiniz; JSON hali: <a href="/api/paylasim/{{ day }}">/api/paylasim/{{ day }}</a></p>
+
+  <section aria-labelledby="x-dizi">
+    <h2 id="x-dizi">X dizisi</h2>
+    {% for post in c.x_dizi %}
+    <div class="cap">
+      <label for="x{{ loop.index }}">{% if loop.first %}Açılış gönderisi{% else %}{{ loop.index0 }}. olay{% endif %} <span class="row-meta">{{ post|length }} / 280 karakter</span></label>
+      <textarea id="x{{ loop.index }}" rows="5" readonly>{{ post }}</textarea>
+      <button type="button" data-copy="x{{ loop.index }}">Kopyala</button>
+    </div>
+    {% endfor %}
+  </section>
+
+  <section aria-labelledby="ig">
+    <h2 id="ig">Instagram açıklaması</h2>
+    <div class="cap">
+      <label for="igtext"><span class="row-meta">{{ c.instagram|length }} / 2200 karakter</span></label>
+      <textarea id="igtext" rows="16" readonly>{{ c.instagram }}</textarea>
+      <button type="button" data-copy="igtext">Kopyala</button>
+    </div>
+  </section>
+</div>
+{% endblock %}

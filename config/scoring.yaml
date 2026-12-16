@@ -7,7 +7,7 @@ weights:
   en_cok_okunan: 0.15     # Aşama 3
   wikipedia: 0.05         # Aşama 3
   tazelik: 0.20
-  site_tiklanma: 0.05     # Aşama 6
+  site_tiklanma: 0.05     # sitedeki çerezsiz tıklamalar (config/signals.yaml → site_tiklanma)
 
 params:
   kaynak_sayisi:
