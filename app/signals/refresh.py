@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from ..connectors import SourceConfig
 from ..db import EventRow, PopularItem, TrendInterest, TrendingSearch, WikiTopView
 from ..http import FetchError, PoliteClient
-from ..normalize import article_id, canonicalize_url, clean_text
+from ..normalize import article_id, canonicalize_url, clean_text, is_web_url
 from ..settings import get_settings
 from ..textfeat import fold
 from ..timeutil import utcnow
@@ -80,6 +80,8 @@ def parse_popular_html(html: str, base_url: str, selector: str) -> list[tuple[st
         if not href:
             continue
         url = canonicalize_url(urljoin(base_url, href))
+        if not is_web_url(url):
+            continue
         title = clean_text(a.attributes.get("title") or a.text(strip=True))
         if url not in seen:
             seen[url] = title
@@ -90,7 +92,7 @@ def parse_popular_rss(content: bytes) -> list[tuple[str, str]]:
     parsed = feedparser.parse(content)
     out: dict[str, str] = {}
     for e in parsed.entries:
-        if e.get("link"):
+        if e.get("link") and is_web_url(canonicalize_url(e["link"])):
             out.setdefault(canonicalize_url(e["link"]), clean_text(e.get("title")))
     return list(out.items())
 

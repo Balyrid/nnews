@@ -10,12 +10,12 @@ from pathlib import Path
 
 import numpy as np
 import yaml
-from sqlalchemy import or_, select, update
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from .clustering import Cluster, ClusterConfig, Item, assign
 from .clicks import move_clicks
-from .db import ArticleEmbedding, ArticleRow, EventRow, KnownTicker
+from .db import ArticleEmbedding, ArticleRow, ClickCount, EventRow, KnownTicker
 from .embedding import Embedder, from_bytes, make_embedder, to_bytes
 from .scoring import EventFacts, load_scoring_config, score_event
 from .settings import get_settings
@@ -318,4 +318,7 @@ class Pipeline:
             )).values(event_id=None, processed_at=None, duplicate_of=None))
             for eid in ev_ids:
                 s.delete(s.get(EventRow, eid))
+            # silinen olayların tıklamaları sahipsiz kalmasın (yeniden kurulan olaylar yeni numara alır)
+            if ev_ids:
+                s.execute(delete(ClickCount).where(ClickCount.event_id.in_(ev_ids)))
         return self.process(now)

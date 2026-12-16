@@ -1,6 +1,7 @@
 """Veritabanı işlemleri."""
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timedelta
 
 from sqlalchemy import func, select
@@ -8,13 +9,19 @@ from sqlalchemy.orm import Session
 
 from .article import Article
 from .db import ArticleRow, EventRow, SourceStatus
+from .normalize import is_web_url
 from .timeutil import utcnow
+
+log = logging.getLogger(__name__)
 
 
 def save_articles(session: Session, articles: list[Article]) -> int:
     """Yeni haberleri ekler; aynı (kanonik) URL'yi tekrar eklemez. Eklenen sayısını döndürür."""
     unique: dict[str, Article] = {}
     for a in articles:
+        if not is_web_url(a.url):  # javascript:, data:, hostsuz adresler sitede link olarak gösterilmez
+            log.warning("[%s] geçersiz bağlantı atlandı: %.80s", a.source, a.url)
+            continue
         unique.setdefault(a.id, a)
     if not unique:
         return 0

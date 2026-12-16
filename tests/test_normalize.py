@@ -45,3 +45,19 @@ def test_to_ist():
 def test_article_build_drops_summary_equal_to_title():
     a = Article.build(source="s", url="https://x.com/a", title="Aynı", summary="<p>Aynı</p>")
     assert a.summary == "" and len(a.id) == 16
+
+
+def test_non_web_urls_are_not_stored(Session):
+    from app.article import Article
+    from app.db import ArticleRow
+    from app.normalize import is_web_url
+    from app.repository import save_articles
+
+    assert is_web_url("https://www.cnbce.com/x") and not is_web_url("javascript:alert(1)")
+    assert not is_web_url("data:text/html,x") and not is_web_url("https:///yol")
+    arts = [Article.build(source="t", url=u, title="Başlık")
+            for u in ("javascript:alert(document.domain)", "https://ok.example/haber")]
+    with Session.begin() as s:
+        assert save_articles(s, arts) == 1
+    with Session() as s:
+        assert [a.url for a in s.query(ArticleRow)] == ["https://ok.example/haber"]

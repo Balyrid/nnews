@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import secrets
@@ -15,7 +16,9 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
+from starlette.concurrency import run_in_threadpool
 
 from ..clicks import ClickCounter
 from ..db import EventRow, Report, init_db
@@ -27,6 +30,7 @@ from ..timeutil import to_ist, utcnow
 from . import format as fmt
 from . import queries
 
+log = logging.getLogger(__name__)
 HERE = Path(__file__).parent
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _TICKER = re.compile(r"^[A-Z][A-Z0-9]{2,5}$")
@@ -175,9 +179,17 @@ def create_app(Session: sessionmaker[Session] | None = None) -> FastAPI:
 
     clicks = ClickCounter(Session)
 
+    def _count(eid: int, kind: str, ip: str, ua: str, dnt: bool) -> None:
+        try:
+            clicks.record(eid, kind, ip=ip, user_agent=ua, dnt=dnt)
+        except SQLAlchemyError as exc:  # veritabanı meşgulse (toplayıcı yazıyor) tıklama kaybolur, site etkilenmez
+            log.warning("Tıklama kaydedilemedi: %s", type(exc).__name__)
+
     @app.post("/t", status_code=204)
     async def track(request: Request):
-        """Çerezsiz tıklama sayacı (navigator.sendBeacon). Gövde: {"e": olay_id, "k": "out"|"view"}."""
+        """Çerezsiz tıklama sayacı (navigator.sendBeacon). Gövde: {"e": olay_id, "k": "out"|"view"}.
+
+        Veritabanı yazımı iş parçacığı havuzunda yapılır; SQLite kilitliyken sayfalar beklemez."""
         try:
             body = json.loads((await request.body())[:200] or b"{}")
             eid, kind = int(body.get("e")), str(body.get("k"))
@@ -185,7 +197,7 @@ def create_app(Session: sessionmaker[Session] | None = None) -> FastAPI:
             return Response(status_code=204)
         dnt = request.headers.get("dnt") == "1" or request.headers.get("sec-gpc") == "1"
         ip = request.client.host if request.client else ""
-        clicks.record(eid, kind, ip=ip, user_agent=request.headers.get("user-agent", ""), dnt=dnt)
+        await run_in_threadpool(_count, eid, kind, ip, request.headers.get("user-agent", ""), dnt)
         return Response(status_code=204)
 
     from ..captions import captions as make_captions

@@ -157,6 +157,9 @@ def build_report(Session: sessionmaker[Session], day: date, *, cfg: dict | None 
         except llm.ReportLLMError as exc:
             log.error("Claude raporu üretilemedi, yalnızca kaynak başlıklarıyla rapor hazırlanıyor: %s", exc)
             report["generator"]["error"] = str(exc)
+        except Exception as exc:  # noqa: BLE001 - beklenmeyen hata da raporu engellememeli
+            log.exception("Claude çağrısında beklenmeyen hata; rapor kaynak başlıklarıyla hazırlanıyor")
+            report["generator"]["error"] = f"{type(exc).__name__}: {exc}"
     elif use_llm:
         report["generator"]["error"] = "ANTHROPIC_API_KEY tanımlı değil"
         log.warning("ANTHROPIC_API_KEY tanımlı değil; rapor Claude olmadan (kaynak başlıklarıyla) hazırlanıyor")

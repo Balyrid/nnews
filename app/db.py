@@ -65,6 +65,9 @@ class ArticleEmbedding(Base):
 
 class EventRow(Base):
     __tablename__ = "events"
+    # AUTOINCREMENT: silinen (birleştirilen) olayların numaraları yeni olaylara verilmez;
+    # eski rapor/paylaşım bağlantıları ve tıklama sayıları başka bir olaya kaymaz.
+    __table_args__ = {"sqlite_autoincrement": True}
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     title: Mapped[str] = mapped_column(Text)
@@ -207,6 +210,7 @@ def make_engine(url: str) -> Engine:
 def init_db(url: str | None = None) -> sessionmaker[Session]:
     global _engine, _Session
     _engine = make_engine(url or get_settings().database_url)
+    _ensure_event_autoincrement(_engine)
     Base.metadata.create_all(_engine)
     _add_missing_columns(_engine)
     _Session = sessionmaker(_engine, expire_on_commit=False)
@@ -215,6 +219,49 @@ def init_db(url: str | None = None) -> sessionmaker[Session]:
 
 def session_factory() -> sessionmaker[Session]:
     return _Session or init_db()
+
+
+def _ensure_event_autoincrement(engine: Engine) -> None:
+    """Eski SQLite veritabanlarında `events` tablosunu AUTOINCREMENT ile yeniden kurar (numaralar korunur).
+
+    Toplayıcı ve site aynı anda başlarsa göç bir kez yapılsın diye BEGIN IMMEDIATE ile kilitlenir."""
+    if engine.dialect.name != "sqlite":
+        return
+    from sqlalchemy.schema import CreateIndex, CreateTable
+
+    table = EventRow.__table__
+    raw = engine.raw_connection()
+    try:
+        con = raw.driver_connection
+        old_level = con.isolation_level
+        con.isolation_level = None  # BEGIN/COMMIT elle
+        cur = con.cursor()
+        try:
+            cur.execute("BEGIN IMMEDIATE")
+            row = cur.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='events'").fetchone()
+            if row is None or "AUTOINCREMENT" in row[0].upper():
+                cur.execute("COMMIT")
+                return
+            cols = [r[1] for r in cur.execute("PRAGMA table_info(events)")]
+            for (name,) in cur.execute("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='events' "
+                                       "AND sql IS NOT NULL").fetchall():
+                cur.execute(f'DROP INDEX "{name}"')
+            cur.execute("ALTER TABLE events RENAME TO events_old")
+            cur.execute(str(CreateTable(table).compile(engine)))
+            keep = [c for c in cols if c in table.c]
+            col_sql = ", ".join(f'"{c}"' for c in keep)
+            cur.execute(f"INSERT INTO events ({col_sql}) SELECT {col_sql} FROM events_old")
+            cur.execute("DROP TABLE events_old")
+            for idx in table.indexes:
+                cur.execute(str(CreateIndex(idx).compile(engine)))
+            cur.execute("COMMIT")
+        except Exception:
+            cur.execute("ROLLBACK")
+            raise
+        finally:
+            con.isolation_level = old_level
+    finally:
+        raw.close()
 
 
 def _add_missing_columns(engine: Engine) -> None:

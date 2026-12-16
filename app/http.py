@@ -14,6 +14,20 @@ log = logging.getLogger(__name__)
 
 RETRY_STATUSES = {429, 500, 502, 503, 504}
 ROBOTS_AGENT = "FinansHaberRadari"
+ROBOTS_TTL = 24 * 3600        # robots.txt günde bir yeniden okunur
+ROBOTS_RETRY = 30 * 60        # okunamazsa (5xx / ağ hatası) 30 dk boyunca hiç istek yapılmaz, sonra yeniden denenir
+
+
+class _Robots:
+    """Önbellekteki robots.txt kararı: kurallar, 'hepsi serbest' ya da 'hepsi yasak'."""
+
+    def __init__(self, parser: RobotFileParser | None, allow_all: bool, expires: float) -> None:
+        self.parser, self.allow_all, self.expires = parser, allow_all, expires
+
+    def can_fetch(self, url: str) -> bool:
+        if self.parser is not None:
+            return self.parser.can_fetch(ROBOTS_AGENT, url)
+        return self.allow_all
 
 
 class FetchError(Exception):
@@ -45,7 +59,7 @@ class PoliteClient:
         self._sleep = sleep
         self._clock = clock
         self._last_request: dict[str, float] = {}
-        self._robots: dict[str, RobotFileParser | None] = {}
+        self._robots: dict[str, _Robots] = {}
         self._lock = threading.Lock()
         self._client = httpx.Client(
             headers={
@@ -72,29 +86,33 @@ class PoliteClient:
             return True
         parts = urlsplit(url)
         origin = f"{parts.scheme}://{parts.netloc}"
-        if origin not in self._robots:
-            self._robots[origin] = self._load_robots(origin)
-        rp = self._robots[origin]
-        if rp is None:  # robots.txt okunamadı → izin verilmiş say
-            return True
-        return rp.can_fetch(ROBOTS_AGENT, url)
+        entry = self._robots.get(origin)
+        if entry is None or self._clock() >= entry.expires:
+            entry = self._robots[origin] = self._load_robots(origin)
+        return entry.can_fetch(url)
 
-    def _load_robots(self, origin: str) -> RobotFileParser | None:
+    def _load_robots(self, origin: str) -> _Robots:
+        """RFC 9309: 4xx → robots yok, serbest; 5xx ya da erişilemezse → tamamen yasak (geçici)."""
         robots_url = f"{origin}/robots.txt"
+        now = self._clock()
         try:
             resp = self._request(robots_url, retries=1)
         except httpx.HTTPError as exc:
-            log.warning("robots.txt alınamadı (%s): %s", robots_url, exc)
-            return None
+            log.warning("robots.txt alınamadı (%s): %s; 30 dk boyunca istek yapılmayacak", robots_url, exc)
+            return _Robots(None, False, now + ROBOTS_RETRY)
+        if resp.status_code >= 500:
+            log.warning("robots.txt okunamadı (%s, HTTP %s); 30 dk boyunca istek yapılmayacak",
+                        robots_url, resp.status_code)
+            return _Robots(None, False, now + ROBOTS_RETRY)
         body = resp.text
         if resp.status_code >= 400 or "<html" in body[:500].lower():
-            # 404: robots yok → serbest. 403/Cloudflare sayfası: okunamadı → serbest, ama logla.
+            # 404: robots yok → serbest. 403/Cloudflare sayfası: kural okunamadı → serbest, ama logla.
             if resp.status_code != 404:
                 log.warning("robots.txt okunamadı (%s, HTTP %s); izinli sayılıyor", robots_url, resp.status_code)
-            return None
+            return _Robots(None, True, now + ROBOTS_TTL)
         rp = RobotFileParser()
         rp.parse(body.splitlines())
-        return rp
+        return _Robots(rp, True, now + ROBOTS_TTL)
 
     # ----------------------------------------------------------------- request
     def _wait_for_host(self, url: str) -> None:

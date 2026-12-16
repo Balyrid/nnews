@@ -116,6 +116,8 @@ def generate(user_text: str, cfg: dict, client=None) -> LLMResult:
         raise ReportLLMError(f"Claude API hatası ({exc.status_code}): {exc.message}") from exc
     except anthropic.APIConnectionError as exc:
         raise ReportLLMError(f"Claude API'ye bağlanılamadı: {exc}") from exc
+    except anthropic.APIError as exc:  # yanıt doğrulama vb. diğer SDK hataları
+        raise ReportLLMError(f"Claude API hatası: {type(exc).__name__}: {exc}") from exc
 
     if resp.stop_reason == "refusal":
         cat = getattr(resp.stop_details, "category", None) if resp.stop_details else None

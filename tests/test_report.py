@@ -171,3 +171,19 @@ def test_render_input_is_compact():
                                             "articles": [{"source_name": "BHT", "time": "16.12 09:00",
                                                           "title": "Başlık", "lead": ""}]}])
     assert "## Olay 7 — puan 61, 2 kaynak, hisseler: ASELS" in text and "- [BHT, 16.12 09:00] Başlık" in text
+
+
+@pytest.mark.parametrize("exc", ["validation", "unexpected"])
+def test_unexpected_llm_errors_fall_back_to_plain_report(db, exc):
+    import anthropic
+    import httpx
+
+    class Broken(FakeClient):
+        def _create(self, **kw):
+            if exc == "validation":
+                resp = httpx.Response(200, request=httpx.Request("POST", "https://api.anthropic.com/v1/messages"))
+                raise anthropic.APIResponseValidationError(response=resp, body=None)
+            raise ValueError("beklenmeyen")
+
+    r = build_report(db, DAY, cfg=CFG, scfg=SCFG, client=Broken(), now=NOW)
+    assert r["items"] and not r["generator"]["llm"] and r["generator"]["error"]

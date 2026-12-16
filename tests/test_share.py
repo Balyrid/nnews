@@ -230,3 +230,14 @@ def test_send_all_isolates_channels(monkeypatch):
     monkeypatch.setattr("app.notify.send_email", lambda r, c: None)
     out = send_all(_report(), {"telegram": {"enabled": True}, "email": {"enabled": True}})
     assert out == {"telegram": "hata: çöktü", "email": "gönderildi"}
+
+
+def test_beacon_survives_locked_database(web, monkeypatch):
+    from sqlalchemy.exc import OperationalError
+
+    def locked(*a, **k):
+        raise OperationalError("INSERT", {}, Exception("database is locked"))
+
+    monkeypatch.setattr(ClickCounter, "record", locked)
+    r = web.post("/t", content='{"e": 7, "k": "out"}', headers={"user-agent": UA})
+    assert r.status_code == 204

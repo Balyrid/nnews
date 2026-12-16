@@ -38,6 +38,12 @@ def canonicalize_url(url: str) -> str:
     return urlunsplit((scheme, host, path, urlencode(query), ""))
 
 
+def is_web_url(url: str) -> bool:
+    """Yalnızca http(s) ve sunucu adı olan bağlantılar; javascript:, data: vb. reddedilir."""
+    parts = urlsplit(url)
+    return parts.scheme in ("http", "https") and bool(parts.hostname)
+
+
 def article_id(canonical_url: str) -> str:
     return hashlib.sha1(canonical_url.encode("utf-8")).hexdigest()[:16]
 
