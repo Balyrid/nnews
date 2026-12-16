@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title><![CDATA[Bloomberg HT - Tüm Haberler]]></title>
+    <link>https://www.bloomberght.com/haberler</link>
+    <description><![CDATA[Bloomberg HT son dakika ekonomi, piyasa ve finans haberleri.]]></description>
+    <language>tr</language>
+    <copyright>Copyright 2026 Bloomberg HT</copyright>
+    <category><![CDATA[Tüm Haberler]]></category>
+    <generator>Bloomberg HT</generator>
+    <docs>https://www.rssboard.org/rss-specification</docs>
+    <lastBuildDate>Wed, 16 Dec 2026 07:44:35 GMT</lastBuildDate>
+    <pubDate>Wed, 16 Dec 2026 07:44:35 GMT</pubDate>
+    <ttl>5</ttl>
+    <atom:link href="https://www.bloomberght.com/rss/tum-haberler.xml" rel="self" type="application/rss+xml"/>
+    <image>
+      <title>Bloomberg HT</title>
+      <link>https://www.bloomberght.com</link>
+      <url>https://www.bloomberght.com/images/common/manifest/180x180.png</url>
+      <width>144</width>
+      <height>144</height>
+    </image>
+    <item>
+      <title><![CDATA[Fitch'ten Türkiye için 2027 beklentileri]]></title>
+      <description><![CDATA[Uluslararası kredi derecelendirme kuruluşu Fitch Ratings, "Küresel Ekonomik Görünüm – Aralık 2026" raporunda Türkiye ekonomisinin 2026'yı zayıf büyüme ile tamamlayacağını, erken seçim öncesinde politika bileşiminin gevşetilmesiyle birlikte 2027 yılında hızlanacağını öngördü.]]></description>
+      <link>https://www.bloomberght.com/fitch-ten-turkiye-icin-2027-beklentileri-3797866</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/fitch-ten-turkiye-icin-2027-beklentileri-3797866</guid>
+      <pubDate>Wed, 16 Dec 2026 07:34:14 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/16/ver1797406492/3797866/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/16/ver1797406492/3797866/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/16/ver1797406492/3797866/jpg/1280x720" type="image/jpeg"/>
+    </item>
+<item>
+      <title><![CDATA[Altın faiz artışı beklentisiyle düşüşte]]></title>
+      <description><![CDATA[Altın fiyatları ABD'de enflasyonun kalıcı olması ve ABD Merkez Bankası'nın faiz oranlarını daha da artırabileceği beklentisiyle düştü.]]></description>
+      <link>https://www.bloomberght.com/altin-faiz-artisi-beklentisiyle-dususte-3797865</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/altin-faiz-artisi-beklentisiyle-dususte-3797865</guid>
+      <pubDate>Wed, 16 Dec 2026 07:28:20 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/16/ver1797406535/3797865/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/16/ver1797406535/3797865/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/16/ver1797406535/3797865/jpg/1280x720" type="image/jpeg"/>
+    </item>
+<item>
+      <title><![CDATA[İngiltere'de enflasyon beklentilerin altında gerçekleşti]]></title>
+      <description><![CDATA[İngiltere'de kasım ayında tüketici fiyatları yıllık yüzde 3,6 artarak beklentilerin altında gerçekleşti.]]></description>
+      <link>https://www.bloomberght.com/ingiltere-de-enflasyon-beklentilerin-altinda-gerceklesti-3797863</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/ingiltere-de-enflasyon-beklentilerin-altinda-gerceklesti-3797863</guid>
+      <pubDate>Wed, 16 Dec 2026 07:11:16 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/16/ver1797405388/3797863/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/16/ver1797405388/3797863/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/16/ver1797405388/3797863/jpg/1280x720" type="image/jpeg"/>
+    </item>
+<item>
+      <title><![CDATA[Petrolde Hürmüz gerilimi gölgede kalıyor]]></title>
+      <description><![CDATA[Basra Körfezi'nde tankerlere yapılan saldırılar halen devam etmesine rağmen petrol fiyatları son dört ayın düşük seviyesinde sabit kalmaya devam etti.]]></description>
+      <link>https://www.bloomberght.com/petrolde-hurmuz-gerilimi-golgede-kaliyor-3797862</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/petrolde-hurmuz-gerilimi-golgede-kaliyor-3797862</guid>
+      <pubDate>Wed, 16 Dec 2026 07:08:54 GMT</pubDate>
+      <category><![CDATA[Piyasalar]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/16/ver1797404964/3797862/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/16/ver1797404964/3797862/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/16/ver1797404964/3797862/jpg/1280x720" type="image/jpeg"/>
+    </item>
+<item>
+      <title><![CDATA[İTO'dan gelir vergisinde ilk üç dilimin yükseltilmesi çağrısı]]></title>
+      <description><![CDATA[İstanbul Ticaret Odası (İTO) Başkanı Şekib Avdagiç, vergi dilimlerindeki artışın ücret artışlarının gerisinde kalması nedeniyle çalışanların net ücretlerinin yıl içinde eridiğini belirterek gelir vergisinde ilk üç dilimin yükseltilmesini istedi.]]></description>
+      <link>https://www.bloomberght.com/ito-dan-gelir-vergisinde-ilk-uc-dilimin-yukseltilmesi-cagrisi-3797847</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/ito-dan-gelir-vergisinde-ilk-uc-dilimin-yukseltilmesi-cagrisi-3797847</guid>
+      <pubDate>Wed, 16 Dec 2026 06:56:10 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/16/ver1797404210/3797847/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/16/ver1797404210/3797847/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/16/ver1797404210/3797847/jpg/1280x720" type="image/jpeg"/>
+    </item>
+  </channel>
+</rss>

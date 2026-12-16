@@ -1,0 +1,96 @@
+# Haber kaynakları. Yeni bir kaynak eklemek için bu listeye bir kayıt eklemeniz yeterli.
+#
+# Ortak alanlar:
+#   id            benzersiz kısa ad (veritabanında saklanır)
+#   name          görünen ad
+#   type          connector tipi: rss | matriks_html | wp_json | x_api | playwright
+#   enabled       true/false
+#   homepage      kaynağın ana sayfası (arayüzde gösterilir)
+#   interval_minutes  (opsiyonel) çekim aralığı, varsayılan defaults.interval_minutes
+# Diğer alanlar connector tipine özeldir (aşağıdaki örneklere bakın).
+
+defaults:
+  interval_minutes: 15
+  timeout_seconds: 20
+  min_delay_seconds: 2.0   # aynı sunucuya ardışık istekler arası bekleme
+  retries: 3
+  respect_robots: true
+  summary_max_chars: 300   # yalnızca kısa giriş saklanır, tam metin asla
+
+sources:
+  - id: investing
+    name: Investing.com TR
+    homepage: https://tr.investing.com/news
+    type: rss
+    enabled: true
+    # Investing beslemelerindeki tarihlerde saat dilimi yok; UTC olarak yayınlanıyor.
+    naive_timezone: UTC
+    feeds:
+      - https://tr.investing.com/rss/news.rss       # Tüm haberler
+      - https://tr.investing.com/rss/news_25.rss    # Borsa
+      - https://tr.investing.com/rss/news_14.rss    # Ekonomi
+      - https://tr.investing.com/rss/news_1.rss     # Döviz
+      - https://tr.investing.com/rss/news_356.rss   # Şirket
+    # Aşama 3 (en çok okunan sinyali) için: https://tr.investing.com/rss/news_285.rss
+
+  - id: ekonomim
+    name: ekonomim
+    homepage: https://www.ekonomim.com/
+    type: rss
+    enabled: true
+    feeds:
+      - https://www.ekonomim.com/rss
+
+  - id: cnbce
+    name: CNBC-e
+    homepage: https://www.cnbce.com/
+    type: rss
+    enabled: true
+    feeds:
+      - https://www.cnbce.com/rss
+
+  - id: bloomberght
+    name: Bloomberg HT
+    homepage: https://www.bloomberght.com/
+    type: rss
+    enabled: true
+    feeds:
+      - https://www.bloomberght.com/rss
+
+  - id: matriks
+    name: Matriks Haberler
+    homepage: https://www.matriksdata.com/website/matriks-haberler/
+    type: matriks_html
+    enabled: true
+    url: https://www.matriksdata.com/website/matriks-haberler/
+    # "KAP: ..." satırları (fon formları vb.) çok gürültülü olabilir; true yaparsanız atlanır.
+    skip_kap: false
+
+  - id: midas
+    name: Midas Keşfet
+    homepage: https://www.getmidas.com/kesfet/
+    type: wp_json
+    enabled: true
+    url: https://www.getmidas.com/wp-json/wp/v2/midas-ears
+    per_page: 50
+
+  - id: matriks_x
+    name: Matriks Haber (X)
+    homepage: https://x.com/MatriksHaber
+    type: x_api
+    # X API ücretli; Matriks sitesi aynı akışı verdiği için varsayılan kapalı.
+    enabled: false
+    username: MatriksHaber
+    bearer_token_env: X_BEARER_TOKEN
+
+  - id: fintables
+    name: Fintables Akış
+    homepage: https://fintables.com/borsa-haber-akisi
+    type: playwright
+    # Cloudflare korumalı, JS ile yükleniyor. Playwright kurulu ve ev IP'sinden erişilebiliyorsa açın.
+    enabled: false
+    url: https://fintables.com/borsa-haber-akisi
+    item_selector: "article, [class*='news'] li"
+    title_selector: "a"
+    link_selector: "a"
+    time_selector: "time"

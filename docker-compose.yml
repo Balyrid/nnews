@@ -1,0 +1,15 @@
+services:
+  collector:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: sqlite:////app/data/nnews.db
+    volumes:
+      - ./data:/app/data
+      - ./config:/app/config:ro
+    # Düşük kaynak tüketimi: ev laptopu hedefi
+    mem_limit: 256m
+    cpus: 0.5

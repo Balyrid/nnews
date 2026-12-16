@@ -1,0 +1,4 @@
+# APScheduler yerine cron kullanmak isterseniz (docker compose'daki "run" servisini kapatın):
+# crontab -e ile ekleyin. Yolları kendi kurulumunuza göre düzeltin.
+CRON_TZ=Europe/Istanbul
+*/15 * * * *  cd /opt/nnews && .venv/bin/python -m app collect >> data/collect.log 2>&1

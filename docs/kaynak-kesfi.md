@@ -5,7 +5,7 @@ HTML, Fintables, Investing HTML) ev IP'sinden sonuç farklı olabilir.
 
 | # | Kaynak | RSS / Atom | Sayfa yapısı / JSON | robots.txt | Popüler liste | Önerilen yöntem |
 |---|--------|-----------|---------------------|------------|---------------|-----------------|
-| 1 | Investing.com TR | **Var**: `/rss/news.rss` (Tüm Haberler) + kategori beslemeleri (`news_25` Borsa, `news_14` Ekonomi …). Her biri yalnızca **10 öğe**, özet yok, saat dilimsiz tarih (GMT) | `/news` HTML → 403 (bot koruması) | robots.txt → 403 (okunamadı) | Okunamadı | **rss** (birden fazla kategori beslemesi, 15 dk) |
+| 1 | Investing.com TR | **Var**: `/rss/news.rss` (Tüm Haberler) + kategori beslemeleri (`news_25` Borsa, `news_14` Ekonomi …). Her biri yalnızca **10 öğe**, özet yok, saat dilimsiz tarih (GMT) | `/news` HTML → 403 (bot koruması) | robots.txt → 403 (okunamadı) | **Var**: `/rss/news_285.rss` "En Popüler Haberler" beslemesi | **rss** (birden fazla kategori beslemesi, 15 dk) |
 | 2 | ekonomim | **Var**: `/rss` (26 öğe, description + category) | Ana sayfa → Cloudflare "Just a moment" | Cloudflare arkasında, okunamadı | Ana sayfa erişilemedi | **rss** |
 | 3 | CNBC-e | **Var**: `/rss` (251 öğe, description + category) + Google News sitemap `/newsmap.xml` | Statik HTML (sunucu render) | Haberlere izin var; yalnızca `/borsa/kap-haberleri`, `/ara` yasak | **Var**: ana sayfada "TREND HABERLER" bloğu (statik HTML) | **rss** + popüler için **html** (ana sayfa) |
 | 4 | Bloomberg HT | **Var**: `/rss` (~50 öğe, description + category) + `/sitemap_google_news.xml` (138 öğe) | Statik HTML | Haberlere izin var; `/most-read-news`, `/infinite/*` yasak | **Var**: ana sayfada "En Çok Okunanlar" (bugün/hafta sekmeleri). Ayrı uç nokta robots ile yasak → yalnızca ana sayfadan | **rss** + popüler için **html** (ana sayfa) |
@@ -17,8 +17,8 @@ HTML, Fintables, Investing HTML) ev IP'sinden sonuç farklı olabilir.
 ## Notlar
 - **Hemen çalışan 6 kaynak**: Investing (RSS), ekonomim (RSS), CNBC-e (RSS), Bloomberg HT (RSS),
   Matriks (HTML), Midas (JSON) → "30 dk içinde en az 5 kaynak" kriteri karşılanabilir.
-- **En çok okunan sinyali**: Bloomberg HT ve CNBC-e ana sayfalarından (statik HTML). Diğerlerinde
-  bulunamadı/erişilemedi.
+- **En çok okunan sinyali**: Investing `news_285.rss` beslemesi, Bloomberg HT ve CNBC-e ana sayfaları
+  (statik HTML). Diğerlerinde bulunamadı/erişilemedi.
 - Investing beslemesinde tarih saat dilimsiz → UTC kabul edilip Europe/Istanbul'a çevrilecek
   (fixture ile doğrulanacak).
 - Matriks akışında çok sayıda KAP bildirimi var (fon formları vb.). Gürültüyü azaltmak için

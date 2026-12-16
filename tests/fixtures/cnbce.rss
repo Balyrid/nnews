@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+    <channel>
+        <title>CNBCE-e</title>
+        <description>CNBC-e RSS - En güncel ekonomi haberleri</description>
+        <link>https://www.cnbce.com</link>
+        <pubDate>Wed, 16 Dec 2026 10:48:00 +0300</pubDate>
+        <lastBuildDate>Wed, 16 Dec 2026 10:48:00 +0300</lastBuildDate>
+        <language>tr-TR</language>
+        <ttl>5</ttl>
+        <category>News</category>
+        <generator>CNBC-e</generator>
+        <image>
+            <link>https://www.cnbce.com</link>
+            <url>https://s.cnbce.com/dist/images/logo-nav.png?v=1</url>
+            <title>CNBCE-e</title>
+        </image>
+                    <item>
+                <link>https://www.cnbce.com/haberler/nvidia-ceosu-huang-baska-kadinlarla-iliskisini-itiraf-etti-kongre-ifadesi-gundem-oldu-h44155</link>
+                <guid isPermaLink="false">44155</guid>
+                <title>Nvidia CEO&#039;su Huang, başka kadınlarla ilişkisini itiraf etti: Kongre ifadesi gündem oldu</title>
+                <description><![CDATA[Reuters ve New York Times'ın kaynaklarına dayandırdığı haberlere göre, Nvidia CEO'su Jensen Huang'ın ABD Temsilciler Meclisi İstihbarat Komitesi'ne verdiği kapalı oturum ifadesinde özel hayatına ilişkin soruları yanıtladığı öne sürüldü.]]></description>
+                <pubDate>Wed, 16 Dec 2026 10:48:00 +0300</pubDate>
+            </item>
+<item>
+                <link>https://www.cnbce.com/borsa/borsada-yuzde-40lik-yukselis-senaryosu-hangi-kosullarin-olusmasi-gerekiyor-g44154</link>
+                <guid isPermaLink="false">44154</guid>
+                <title>Borsada yüzde 40&#039;lık yükseliş senaryosu: Hangi koşulların oluşması gerekiyor?</title>
+                <description><![CDATA[PhillipCapital Portföy Yönetim Müdürü Metin Taşçıoğlu, Borsa İstanbul'da 2027 yılı için yüzde 40'lık getiri potansiyelinin aşılabileceğini belirtti. Taşçıoğlu, yükselişin önünü açabilecek gelişmeleri sıralarken yılın ilk çeyreğinin belirleyici olacağını vurguladı.]]></description>
+                <pubDate>Wed, 16 Dec 2026 10:39:15 +0300</pubDate>
+            </item>
+<item>
+                <link>https://www.cnbce.com/sirket-haberleri/setcard-saha-satislari-icin-prowega-ile-isbirligi-yapti-h44153</link>
+                <guid isPermaLink="false">44153</guid>
+                <title>Setcard, saha satışları için Prowega ile işbirliği yaptı</title>
+                <description><![CDATA[Setcard, yemek kartı ve kurumsal hediye çözümlerinin B2B satış ve pazarlama faaliyetlerini desteklemek amacıyla saha satış şirketi Prowega ile işbirliği yaptı. Anlaşmayla kurumsal müşteri erişiminin ve satış kanallarının güçlendirilmesi hedefleniyor.]]></description>
+                <pubDate>Wed, 16 Dec 2026 10:38:51 +0300</pubDate>
+            </item>
+<item>
+                <link>https://www.cnbce.com/haberler/kritik-gun-yarin-avrupa-konseyi-made-in-eu-gorusmelerini-erteledi-h44152</link>
+                <guid isPermaLink="false">44152</guid>
+                <title>Kritik gün yarın! Avrupa Konseyi &quot;Made in EU&quot; görüşmelerini erteledi</title>
+                <description><![CDATA[Otomotiv, çelik ve temiz teknolojilerde "Made in Europe" kriterlerinin kapsamı ve düzenlemeye dahil edilecek üçüncü ülkeler konusundaki görüş ayrılıkları nedeniyle 27 ülkenin ortak müzakere tutumunu belirlemesi için yapılması planlanan COREPER toplantısı 17 Aralık'a kaydırıldı.]]></description>
+                <pubDate>Wed, 16 Dec 2026 10:37:00 +0300</pubDate>
+            </item>
+<item>
+                <link>https://www.cnbce.com/veriler/turkiyenin-girisimcilik-karnesi-yeni-sirketler-azaliyor-istihdam-payi-artiyor-h44151</link>
+                <guid isPermaLink="false">44151</guid>
+                <title>Türkiye&#039;nin girişimcilik karnesi: Yeni şirketler azalıyor, istihdam payı artıyor</title>
+                <description><![CDATA[TÜİK verilerine göre, 2025 yılında girişimlerin doğum oranı yüzde 15,8'den yüzde 15,3'e gerilerken istihdam yaratma payı yüzde 4,9'dan yüzde 5,1'e yükseldi. Yeni girişimlerde ticaret sektörü öne çıkarken işletmelerin hayatta kalma oranı düştü.]]></description>
+                <pubDate>Wed, 16 Dec 2026 10:11:00 +0300</pubDate>
+            </item>
+            </channel>
+</rss>
