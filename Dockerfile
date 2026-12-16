@@ -3,7 +3,8 @@ FROM ${BASE_IMAGE}
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    TZ=Europe/Istanbul
+    TZ=Europe/Istanbul \
+    MODEL_CACHE_DIR=/app/data/models
 
 WORKDIR /app
 COPY requirements.txt .

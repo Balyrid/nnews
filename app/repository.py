@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .article import Article
-from .db import ArticleRow, SourceStatus
+from .db import ArticleRow, EventRow, SourceStatus
 from .timeutil import utcnow
 
 
@@ -85,3 +85,18 @@ def source_statuses(session: Session) -> dict[str, SourceStatus]:
 def article_counts(session: Session) -> dict[str, int]:
     rows = session.execute(select(ArticleRow.source, func.count()).group_by(ArticleRow.source))
     return {src: n for src, n in rows}
+
+
+def top_events(session: Session, *, limit: int = 20, hours: float = 24, min_sources: int = 1) -> list[EventRow]:
+    since = (utcnow() - timedelta(hours=hours)).replace(tzinfo=None)
+    q = (select(EventRow).where(EventRow.last_seen >= since, EventRow.n_sources >= min_sources)
+         .order_by(EventRow.score.desc(), EventRow.last_seen.desc()).limit(limit))
+    return list(session.scalars(q))
+
+
+def event_detail(session: Session, event_id: int) -> tuple[EventRow, list[ArticleRow]] | None:
+    ev = session.get(EventRow, event_id)
+    if not ev:
+        return None
+    arts = list(session.scalars(select(ArticleRow).where(ArticleRow.event_id == event_id).order_by(sort_time())))
+    return ev, arts

@@ -6,3 +6,5 @@ PyYAML>=6.0
 APScheduler>=3.10,<4
 python-dotenv>=1.0
 tzdata>=2024.1
+numpy>=1.26
+fastembed>=0.4

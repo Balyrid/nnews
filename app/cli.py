@@ -63,6 +63,72 @@ def cmd_sources(args) -> int:
     return 0
 
 
+def _pipeline():
+    from .pipeline import Pipeline
+
+    return Pipeline(init_db())
+
+
+def _print_stats(st) -> None:
+    print(f"işlenen {st.processed}, tekrar {st.duplicates}, gürültü {st.noise}, embedding {st.embedded}, "
+          f"olaya eklenen {st.joined}, yeni olay {st.new_events}, birleştirilen olay {st.merged}, "
+          f"puanlanan olay {st.rescored}")
+    if st.learned_tickers:
+        print(f"KAP'tan öğrenilen hisse kodları: {', '.join(st.learned_tickers)}")
+
+
+def cmd_process(args) -> int:
+    _print_stats(_pipeline().process())
+    return 0
+
+
+def cmd_recluster(args) -> int:
+    _print_stats(_pipeline().recluster(hours=args.hours))
+    return 0
+
+
+def cmd_events(args) -> int:
+    from .repository import top_events
+
+    Session = init_db()
+    width = shutil.get_terminal_size((120, 20)).columns
+    with Session() as s:
+        events = top_events(s, limit=args.limit, hours=args.hours, min_sources=args.min_sources)
+    if not events:
+        print("Henüz olay yok. Önce: python -m app collect && python -m app process")
+        return 0
+    print(f"{'puan':>5s} {'kyn':>3s} {'hbr':>3s}  {'son':11s}  {'#':>6s}  başlık")
+    for e in events:
+        tick = f" [{','.join(e.tickers[:3])}]" if e.tickers else ""
+        line = f"{e.score:5.1f} {e.n_sources:3d} {e.n_articles:3d}  {_fmt(e.last_seen):11s}  {e.id:6d}  {e.title}{tick}"
+        print(line[: width - 1])
+    return 0
+
+
+def cmd_event(args) -> int:
+    from .repository import event_detail
+
+    Session = init_db()
+    with Session() as s:
+        d = event_detail(s, args.id)
+    if not d:
+        print(f"Olay bulunamadı: {args.id}", file=sys.stderr)
+        return 2
+    ev, arts = d
+    print(f"#{ev.id}  {ev.title}")
+    print(f"puan {ev.score:.1f} | {ev.n_sources} kaynak, {ev.n_articles} haber | "
+          f"{_fmt(ev.first_seen)} → {_fmt(ev.last_seen)} | hisseler: {', '.join(ev.tickers) or '-'}")
+    print("Neden bu puan?")
+    for name, b in sorted((ev.score_breakdown or {}).items(), key=lambda x: -x[1]["katki"]):
+        print(f"  {name:14s} ham={b['ham']!s:8s} değer={b['deger']:.2f} ağırlık={b['agirlik']:.2f} katkı={b['katki']:5.1f}")
+    print("Zaman çizelgesi:")
+    for a in arts:
+        dup = " (tekrar)" if a.duplicate_of else ""
+        print(f"  {_fmt(a.published_at or a.fetched_at)}  {a.source:11s} {a.title}{dup}")
+        print(f"  {'':12s} {a.url}")
+    return 0
+
+
 def cmd_run(args) -> int:
     from .scheduler import run_scheduler
 
@@ -88,6 +154,23 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("sources", help="Kaynak durumunu göster")
     p.set_defaults(func=cmd_sources)
+
+    p = sub.add_parser("process", help="Yeni haberleri işle: hisse kodu, tekrar temizliği, gruplama, puan")
+    p.set_defaults(func=cmd_process)
+
+    p = sub.add_parser("recluster", help="Penceredeki olayları silip yeniden grupla (eşik ayarı için)")
+    p.add_argument("--hours", type=float, help="Varsayılan: clustering.yaml window_hours")
+    p.set_defaults(func=cmd_recluster)
+
+    p = sub.add_parser("events", help="En yüksek puanlı olayları listele")
+    p.add_argument("-n", "--limit", type=int, default=20)
+    p.add_argument("--hours", type=float, default=24)
+    p.add_argument("--min-sources", type=int, default=1)
+    p.set_defaults(func=cmd_events)
+
+    p = sub.add_parser("event", help="Olay detayı: kaynaklar, zaman çizelgesi, puan dökümü")
+    p.add_argument("id", type=int)
+    p.set_defaults(func=cmd_event)
 
     p = sub.add_parser("run", help="Zamanlayıcıyı başlat (15 dk'da bir toplama)")
     p.set_defaults(func=cmd_run)

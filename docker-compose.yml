@@ -10,6 +10,7 @@ services:
     volumes:
       - ./data:/app/data
       - ./config:/app/config:ro
-    # Düşük kaynak tüketimi: ev laptopu hedefi
-    mem_limit: 256m
-    cpus: 0.5
+    # Ev laptopu hedefi. Embedding modeli işlem sırasında ~700 MB kullanır,
+    # işlem bitince bellekten atılır (config/clustering.yaml → keep_loaded).
+    mem_limit: 1g
+    cpus: 1.0

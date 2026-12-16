@@ -1,0 +1,172 @@
+# BIST şirket sözlüğü. Sütunlar: kod;resmi/kısa ad;diğer adlar (| ile ayrılır);belirsiz (1 = kod aynı zamanda sıradan bir kelime)
+# Ad eşleştirmesi büyük/küçük harf ve Türkçe karakter duyarsızdır. Tamamen BÜYÜK yazılmış kısa adlar (THY, BİM) büyük harf duyarlı eşleşir.
+# Liste KAP bildirimlerinden öğrenilen kodlarla otomatik genişler (known_tickers tablosu).
+kod;ad;diğer adlar;belirsiz
+AEFES;Anadolu Efes;;0
+AGHOL;Anadolu Grubu Holding;AG Anadolu Grubu;0
+AGROT;Agrotech;;0
+AHGAZ;Ahlatcı Doğalgaz;;0
+AKBNK;Akbank;;0
+AKCNS;Akçansa;;0
+AKFGY;Akfen GYO;;0
+AKFYE;Akfen Yenilenebilir;;0
+AKSA;Aksa Akrilik;;0
+AKSEN;Aksa Enerji;;0
+ALARK;Alarko Holding;Alarko;0
+ALBRK;Albaraka Türk;;0
+ALFAS;Alfa Solar;;0
+ALTNY;Altınay Savunma;;0
+ANHYT;Anadolu Hayat Emeklilik;;0
+ANSGR;Anadolu Sigorta;;0
+ARCLK;Arçelik;;0
+ARDYZ;ARD Bilişim;;0
+ASELS;Aselsan;;0
+ASTOR;Astor Enerji;Astor;0
+ASUZU;Anadolu Isuzu;;0
+AVPGY;Avrupakent GYO;;0
+AYDEM;Aydem Yenilenebilir;;0
+BALSU;Balsu Gıda;;0
+BERA;Bera Holding;;1
+BIMAS;BİM Birleşik Mağazalar;BİM;0
+BIOEN;Biotrend;;0
+BOBET;Boğaziçi Beton;;0
+BRSAN;Borusan Boru;Borusan Mannesmann;0
+BRYAT;Borusan Yatırım;;0
+BSOKE;Batısöke Çimento;;0
+BTCIM;Batıçim;;0
+CANTE;Çan2 Termik;;0
+CCOLA;Coca-Cola İçecek;;0
+CEMTS;Çemtaş;;0
+CIMSA;Çimsa;;0
+CLEBI;Çelebi Hava Servisi;;0
+CVKMD;CVK Maden;;0
+CWENE;CW Enerji;;0
+DAPGM;DAP Gayrimenkul;;0
+DEVA;Deva Holding;;1
+DOAS;Doğuş Otomotiv;;0
+DOCO;DO & CO;;0
+DOHOL;Doğan Holding;;0
+EBEBK;Ebebek;;0
+ECILC;Eczacıbaşı İlaç;;0
+ECZYT;Eczacıbaşı Yatırım;;0
+EGEEN;Ege Endüstri;;0
+EGGUB;Ege Gübre;;0
+EKGYO;Emlak Konut GYO;Emlak Konut;0
+ENERY;Enerya Enerji;;0
+ENJSA;Enerjisa Enerji;Enerjisa;0
+ENKAI;Enka İnşaat;;0
+ENTRA;IC Enterra Yenilenebilir;;0
+EREGL;Ereğli Demir Çelik;Erdemir;0
+EUPWR;Europower Enerji;;0
+FROTO;Ford Otosan;;0
+FZLGY;Fuzul GYO;;0
+GARAN;Garanti BBVA;Garanti Bankası;0
+GENIL;Gen İlaç;;0
+GESAN;Girişim Elektrik;;0
+GLYHO;Global Yatırım Holding;;0
+GOLTS;Göltaş Çimento;;0
+GOZDE;Gözde Girişim;;1
+GRSEL;Gür-Sel Turizm;;0
+GSDHO;GSD Holding;;0
+GUBRF;Gübre Fabrikaları;Gübretaş;0
+GWIND;Galata Wind;;0
+HALKB;Halkbank;Halk Bankası;0
+HEDEF;Hedef Holding;;1
+HEKTS;Hektaş;;0
+HLGYO;Halk GYO;;0
+HTTBT;Hitit Bilgisayar;;0
+IPEKE;İpek Doğal Enerji;;0
+ISCTR;Türkiye İş Bankası;İş Bankası;0
+ISDMR;İskenderun Demir Çelik;İsdemir;0
+ISFIN;İş Finansal Kiralama;;0
+ISGYO;İş GYO;;0
+ISMEN;İş Yatırım;;0
+IZENR;İzdemir Enerji;;0
+JANTS;Jantsa;;0
+KAREL;Karel Elektronik;;1
+KARSN;Karsan Otomotiv;Karsan;0
+KATMR;Katmerciler;;0
+KCAER;Kocaer Çelik;;0
+KCHOL;Koç Holding;;0
+KERVT;Kerevitaş;;0
+KLSER;Kaleseramik;;0
+KMPUR;Kimteks Poliüretan;;0
+KONTR;Kontrolmatik;;0
+KONYA;Konya Çimento;;1
+KORDS;Kordsa;;0
+KOZAA;Koza Anadolu Metal;;0
+KOZAL;Koza Altın;;0
+KRDMD;Kardemir;;0
+KTLEV;Katılımevim;;0
+KUVVA;Kuvva Gıda;;0
+KZBGY;Kızılbük GYO;;0
+LMKDC;Limak Doğu Anadolu Çimento;;0
+LOGO;Logo Yazılım;;1
+MAGEN;Margün Enerji;;0
+MARTI;Martı Otel;;1
+MAVI;Mavi Giyim;;1
+MGROS;Migros;;0
+MIATK;Mia Teknoloji;;0
+MOGAN;Mogan Enerji;;0
+MPARK;MLP Sağlık;Medical Park;0
+NETAS;Netaş;;0
+NTHOL;Net Holding;;0
+NUHCM;Nuh Çimento;;0
+OBAMS;Oba Makarnacılık;;0
+ODAS;Odaş Elektrik;;0
+ORGE;Orge Enerji;;0
+OTKAR;Otokar;;0
+OYAKC;Oyak Çimento;;0
+PAPIL;Papilon Savunma;;1
+PASEU;Pasifik Eurasia;;0
+PENTA;Penta Teknoloji;;1
+PETKM;Petkim;;0
+PETUN;Pınar Et ve Un;;0
+PGSUS;Pegasus;;0
+PNSUT;Pınar Süt;;0
+POLHO;Polisan Holding;;0
+QUAGR;Qua Granite;;0
+REEDR;Reeder Teknoloji;;0
+RYGYO;Reysaş GYO;;0
+RYSAS;Reysaş Lojistik;;0
+SAHOL;Sabancı Holding;;0
+SASA;SASA Polyester;Sasa;0
+SDTTR;SDT Uzay ve Savunma;;0
+SELEC;Selçuk Ecza;;0
+SISE;Şişecam;;0
+SKBNK;Şekerbank;;0
+SMRTG;Smart Güneş;;0
+SNGYO;Sinpaş GYO;;0
+SOKM;Şok Marketler;;0
+TABGD;TAB Gıda;;0
+TATEN;Tatlıpınar Enerji;;0
+TAVHL;TAV Havalimanları;TAV;0
+TBORG;Türk Tuborg;;0
+TCELL;Turkcell;;0
+TKFEN;Tekfen Holding;Tekfen;0
+TKNSA;Teknosa;;0
+TMSN;Tümosan;;0
+TOASO;Tofaş;;0
+TRGYO;Torunlar GYO;;0
+TSKB;Türkiye Sınai Kalkınma Bankası;TSKB;0
+TTKOM;Türk Telekom;;0
+TTRAK;Türk Traktör;;0
+TUKAS;Tukaş;;0
+TUPRS;Tüpraş;;0
+TUREX;Tureks Turizm;;0
+TURSG;Türkiye Sigorta;;0
+ULKER;Ülker;;0
+ULUUN;Ulusoy Un;;0
+VAKBN;VakıfBank;Vakıflar Bankası;0
+VAKKO;Vakko;;0
+VESBE;Vestel Beyaz Eşya;;0
+VESTL;Vestel;;0
+VKGYO;Vakıf GYO;;0
+YATAS;Yataş;;0
+YEOTK;Yeo Teknoloji;;0
+YKBNK;Yapı Kredi;Yapı ve Kredi Bankası;0
+YUNSA;Yünsa;;0
+YYLGD;Yayla Gıda;;0
+ZOREN;Zorlu Enerji;;0
+ZRGYO;Ziraat GYO;;0
+THYAO;Türk Hava Yolları;THY;0

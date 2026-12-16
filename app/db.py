@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, DateTime, Index, Integer, String, Text, TypeDecorator, create_engine, event
+from sqlalchemy import (JSON, Boolean, DateTime, Float, Index, Integer, LargeBinary, String, Text, TypeDecorator,
+                        create_engine, event, inspect, text)
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
@@ -45,8 +46,49 @@ class ArticleRow(Base):
     fetched_at: Mapped[datetime] = mapped_column(UTCDateTime)
     tickers: Mapped[list] = mapped_column(JSON, default=list)
     raw_categories: Mapped[list] = mapped_column(JSON, default=list)
+    # Aşama 2: işleme sonuçları
+    processed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True, index=True)
+    event_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    duplicate_of: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    is_noise: Mapped[bool] = mapped_column(Boolean, default=False)
 
     __table_args__ = (Index("ix_articles_published_at", "published_at"),)
+
+
+class ArticleEmbedding(Base):
+    __tablename__ = "article_embeddings"
+
+    article_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    model: Mapped[str] = mapped_column(String(128))
+    vector: Mapped[bytes] = mapped_column(LargeBinary)
+
+
+class EventRow(Base):
+    __tablename__ = "events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    title: Mapped[str] = mapped_column(Text)
+    rep_article_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    first_seen: Mapped[datetime] = mapped_column(UTCDateTime)
+    last_seen: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    n_articles: Mapped[int] = mapped_column(Integer, default=1)
+    n_sources: Mapped[int] = mapped_column(Integer, default=1)
+    sources: Mapped[list] = mapped_column(JSON, default=list)
+    tickers: Mapped[list] = mapped_column(JSON, default=list)
+    score: Mapped[float] = mapped_column(Float, default=0.0, index=True)
+    score_breakdown: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+class KnownTicker(Base):
+    """KAP bildirimlerinden öğrenilen hisse kodları (sözlükte olmayanlar)."""
+
+    __tablename__ = "known_tickers"
+
+    ticker: Mapped[str] = mapped_column(String(8), primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    learned_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
 
 class SourceStatus(Base):
@@ -91,9 +133,30 @@ def init_db(url: str | None = None) -> sessionmaker[Session]:
     global _engine, _Session
     _engine = make_engine(url or get_settings().database_url)
     Base.metadata.create_all(_engine)
+    _add_missing_columns(_engine)
     _Session = sessionmaker(_engine, expire_on_commit=False)
     return _Session
 
 
 def session_factory() -> sessionmaker[Session]:
     return _Session or init_db()
+
+
+def _add_missing_columns(engine: Engine) -> None:
+    """Basit şema göçü: modelde olup tabloda olmayan sütunları ekler (yeni aşamalar için)."""
+    insp = inspect(engine)
+    with engine.begin() as conn:
+        for table in Base.metadata.sorted_tables:
+            if not insp.has_table(table.name):
+                continue
+            existing = {c["name"] for c in insp.get_columns(table.name)}
+            for col in table.columns:
+                if col.name in existing:
+                    continue
+                coltype = col.type.compile(dialect=engine.dialect)
+                default = ""
+                if isinstance(col.type, Boolean):
+                    default = " DEFAULT 0" if engine.dialect.name == "sqlite" else " DEFAULT false"
+                conn.execute(text(f'ALTER TABLE {table.name} ADD COLUMN "{col.name}" {coltype}{default}'))
+            for idx in table.indexes:
+                idx.create(conn, checkfirst=True)

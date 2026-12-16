@@ -1,0 +1,16 @@
+# Etki puanı (0-100). Her sinyal 0-1 arasına normalize edilir; puan = 100 × Σ(ağırlık × değer) / Σ(ağırlık).
+# Henüz veri üretmeyen sinyaller (ör. site yayına girmeden site_tiklanma) hesaba katılmaz,
+# ağırlıklar mevcut sinyaller arasında yeniden dağıtılır.
+weights:
+  kaynak_sayisi: 0.40     # olayı kaç farklı kaynak yazdı — en güçlü sinyal
+  google_trends: 0.15     # Aşama 3
+  en_cok_okunan: 0.15     # Aşama 3
+  wikipedia: 0.05         # Aşama 3
+  tazelik: 0.20
+  site_tiklanma: 0.05     # Aşama 6
+
+params:
+  kaynak_sayisi:
+    cap: 5                # bu kadar kaynak = tam puan (logaritmik)
+  tazelik:
+    half_life_hours: 8    # son haberden bu kadar saat sonra tazelik yarıya iner

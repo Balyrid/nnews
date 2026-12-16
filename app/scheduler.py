@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 
 from apscheduler.executors.pool import ThreadPoolExecutor
 from apscheduler.schedulers.blocking import BlockingScheduler
@@ -29,6 +30,21 @@ def run_scheduler() -> None:
         sched.add_job(collect_source, IntervalTrigger(minutes=cfg.interval_minutes),
                       args=[cfg, client, Session], id=f"collect:{cfg.id}", next_run_time=utcnow())
         log.info("[%s] her %d dakikada bir çekilecek", cfg.id, cfg.interval_minutes)
+    from .pipeline import Pipeline
+
+    pipeline = Pipeline(Session)
+
+    def process_job() -> None:
+        try:
+            st = pipeline.process()
+            if st.processed:
+                log.info("İşleme: %d haber, %d yeni olay, %d olaya eklendi", st.processed, st.new_events, st.joined)
+        except Exception:  # noqa: BLE001
+            log.exception("İşleme başarısız")
+
+    # Yeni haber yoksa iş hemen biter (yalnızca puanlar tazelenir)
+    sched.add_job(process_job, IntervalTrigger(minutes=5), id="process",
+                  next_run_time=utcnow() + timedelta(minutes=1))
     try:
         sched.start()
     except (KeyboardInterrupt, SystemExit):
