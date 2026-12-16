@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Finans Haber Radarı{% endblock %}</title>
+<meta name="description" content="Türkiye finans ve borsa haberlerinde günün öne çıkan olayları; her olay için tüm kaynak linkleri.">
+<meta name="color-scheme" content="dark light">
+<link rel="preload" href="/static/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/site.css">
+<script>/* tema: çerez yok, yalnızca bu tarayıcıda saklanır */
+(function(){try{var t=localStorage.getItem("tema");if(t)document.documentElement.dataset.tema=t;}catch(e){}})();</script>
+<script src="/static/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#icerik">İçeriğe geç</a>
+<header class="top">
+  <a class="brand" href="/" aria-label="Finans Haber Radarı ana sayfa">
+    <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><circle cx="12" cy="12" r="6"/><path d="M12 12 L20.5 6"/><circle cx="16.4" cy="8.8" r="1.6" class="blip"/></svg>
+    <span>Finans Haber Radarı</span>
+  </a>
+  <nav class="nav" aria-label="Ana menü">
+    <a href="/" {% if request.url.path == '/' %}aria-current="page"{% endif %}>Bugün</a>
+    <a href="/arsiv" {% if request.url.path.startswith('/arsiv') or request.url.path.startswith('/rapor') %}aria-current="page"{% endif %}>Arşiv</a>
+    <form class="ticker-search" action="/hisse" method="get" role="search" data-ticker-form>
+      <label class="sr" for="hisse-ara">Hisse kodu</label>
+      <input id="hisse-ara" name="kod" placeholder="THYAO" maxlength="6" autocomplete="off" spellcheck="false" pattern="[A-Za-z0-9]{3,6}">
+    </form>
+    <button class="theme" type="button" data-theme-toggle aria-label="Temayı değiştir" title="Temayı değiştir">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+    </button>
+  </nav>
+</header>
+<main id="icerik">
+{% block main %}{% endblock %}
+</main>
+<footer class="foot">
+  <p>Haberlerin yalnızca başlığı, kısa girişi ve bağlantısı gösterilir; tam metin için kaynağa gidin. Sitede çerez kullanılmaz.</p>
+  <p><a href="/yonetim">Kaynak durumu</a></p>
+</footer>
+</body>
+</html>

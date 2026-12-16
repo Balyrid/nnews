@@ -1,0 +1,17 @@
+<nav class="archive-nav" aria-labelledby="arsiv-baslik">
+  <h2 id="arsiv-baslik">Arşiv</h2>
+  <form action="/arsiv" method="get" class="date-pick">
+    <label for="tarih">Tarih seçin</label>
+    <div class="date-row">
+      <input type="date" id="tarih" name="tarih" value="{{ selected or '' }}" {% if dates %}min="{{ dates[-1][0] }}" max="{{ dates[0][0] }}"{% endif %} required>
+      <button type="submit">Raporu aç</button>
+    </div>
+  </form>
+  {% if dates %}
+  <ul class="date-list">
+  {% for d, llm, n in dates %}
+    <li><a href="/rapor/{{ d }}" {% if d == selected %}aria-current="page"{% endif %}>{{ d|uzun_tarih }}</a><span>{{ n }} olay</span></li>
+  {% endfor %}
+  </ul>
+  {% endif %}
+</nav>

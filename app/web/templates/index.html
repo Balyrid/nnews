@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="split">
+  <div class="split-main">
+  {% if report %}
+    {% if report.date != today %}
+    <p class="notice">Bugünün raporu saat {{ schedule }}'de hazırlanır. Aşağıda en son rapor var.</p>
+    {% endif %}
+    {% include "_report.html" %}
+  {% else %}
+    <section class="empty-state">
+      <h1>Henüz rapor yok</h1>
+      <p>İlk günlük rapor saat {{ schedule }}'de hazırlanır. Hemen üretmek için sunucuda şunu çalıştırın:</p>
+      <pre><code>python -m app.report --date bugün</code></pre>
+      <p>O zamana kadar sağdaki liste son saatlerin öne çıkan olaylarını gösterir.</p>
+    </section>
+  {% endif %}
+  </div>
+  <aside class="split-side" aria-labelledby="canli-baslik">
+    <div class="live" data-live data-refresh="300">
+      <h2 id="canli-baslik">Şu an öne çıkanlar</h2>
+      <p class="live-note">Son 6 saat, anlık puana göre. <span data-live-updated>{{ now|saat }}</span> itibarıyla.</p>
+      {% include "_live.html" %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

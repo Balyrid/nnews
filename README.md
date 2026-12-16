@@ -3,9 +3,10 @@
 Türkiye'deki finans/ekonomi/borsa haberlerini birkaç kaynaktan toplayan, aynı olayı anlatan
 haberleri birleştiren, olaylara etki puanı veren ve her sabah günlük rapor yayınlayan site.
 
-> **Durum: Aşama 4** — connector'lar, veritabanı, CLI, tekrar temizliği, hisse kodu çıkarma, olay
-> gruplama, puanlama, dış sinyaller (Google Trends, en çok okunanlar, Vikipedi) ve Claude ile günlük
-> rapor. Web sitesi sonraki aşamada gelecek. Kaynak araştırması: [docs/kaynak-kesfi.md](docs/kaynak-kesfi.md).
+> **Durum: Aşama 5** — connector'lar, veritabanı, CLI, tekrar temizliği, hisse kodu çıkarma, olay
+> gruplama, puanlama, dış sinyaller (Google Trends, en çok okunanlar, Vikipedi), Claude ile günlük
+> rapor ve web sitesi (rapor, arşiv, olay, hisse ve kaynak durumu sayfaları). Tıklama takibi,
+> Telegram/e-posta ve paylaşım metinleri son aşamada gelecek. Kaynak araştırması: [docs/kaynak-kesfi.md](docs/kaynak-kesfi.md).
 
 Yalnızca **başlık, kısa giriş (≤300 karakter) ve link** saklanır; haberlerin tam metni saklanmaz.
 
@@ -20,6 +21,7 @@ docker compose logs -f collector
 ```
 
 Toplayıcı açılışta tüm kaynakları hemen çeker, sonra her 15 dakikada bir tekrarlar.
+Site: http://localhost:8000 (evdeki diğer cihazlardan bilgisayarın IP adresiyle).
 Veritabanı `./data/nnews.db`, embedding modeli `./data/models` altındadır.
 Konteyner 1000 numaralı kullanıcıyla çalışır; `./data` klasörüne yazamazsa: `sudo chown -R 1000 data`.
 
@@ -55,6 +57,7 @@ cp .env.example .env
 | `python -m app.report --date bugün` | Günlük raporu üretir, veritabanına ve `data/reports/GGGG-AA-GG.json`'a yazar |
 | `python -m app.report --date dün --dry-run` | Raporu kaydetmeden yazdırır (`--json` ile JSON, `--no-llm` ile Claude'suz) |
 | `python -m app.report --canli` | "Şu an öne çıkanlar" listesi (son 6 saat, anlık puana göre) |
+| `python -m app web` | Web sitesini başlatır: http://localhost:8000 |
 | `python -m app recluster` | Penceredeki olayları silip yeniden gruplar (eşik ayarlarken) |
 | `python -m app run` | Zamanlayıcı: her kaynak 15 dk'da bir çekilir, işleme 5 dk'da, sinyaller 30 dk'da bir; rapor her gün 08:00'de |
 
@@ -193,6 +196,29 @@ cümlelik "Günün özeti"ni yazar. Aynı olayı anlatan iki girdiyi tek maddede
 Anahtar `.env` dosyasındaki `ANTHROPIC_API_KEY` değişkeninden okunur (`docker compose` bunu otomatik
 geçirir). Maliyet kabaca: rapor başına ~4–6 bin girdi ve düşünme dahil birkaç bin çıktı belirteci (günde birkaç sent).
 
+## Web sitesi
+
+`docker compose up -d` iki servis başlatır: `collector` (toplama, işleme, sinyaller, 08:00 raporu) ve
+`web` (site, port 8000). Aynı SQLite dosyasını paylaşırlar. Tarayıcıda http://localhost:8000 açın;
+evdeki diğer cihazlardan http://<bilgisayarın-ip'si>:8000.
+
+| Sayfa | İçerik |
+|---|---|
+| `/` | Bugünün raporu (yoksa en son rapor) ve "Şu an öne çıkanlar" (sayfa açıkken 5 dk'da bir yenilenir) |
+| `/arsiv`, `/rapor/2026-12-16` | Tarih seçici ve geçmiş raporlar |
+| `/olay/82` | Olayın tüm kaynakları, zaman çizelgesi ve "Neden üst sırada?" puan dökümü |
+| `/hisse/THYAO` | Hissenin son 30 gündeki olayları ve geçtiği rapor maddeleri |
+| `/yonetim` | Kaynak durumu: son başarılı çekim, son 24 saatteki haber sayısı, son hata; dış sinyallerin tazeliği |
+| `/api/canli`, `/api/rapor/2026-12-16` | Aynı verinin JSON hali |
+
+- Her olayın solundaki sayı etki puanı, altındaki şerit puanın sinyallere göre dağılımıdır
+  (kehribar: kaynak sayısı, camgöbeği: Google Trends, gül: en çok okunan, mor: Vikipedi, gri: tazelik).
+- Koyu/açık tema sistem ayarını izler; sağ üstteki düğmeyle değiştirilir. Tercih çerezle değil
+  tarayıcının yerel deposunda tutulur. Site hiç çerez kullanmaz, fontlar siteyle birlikte sunulur
+  (Google Fonts gibi dış istek yok).
+- `/yonetim` için `.env` içinde `ADMIN_PASSWORD` verirseniz tarayıcı kullanıcı adı/şifre sorar
+  (kullanıcı adı `ADMIN_USER`, varsayılan `admin`). Siteyi ev dışına açacaksanız şifre verin.
+
 ## Kibarlık kuralları
 
 - Her istekte tanımlayıcı bir User-Agent gönderilir (`USER_AGENT` ile değiştirilebilir).
@@ -232,6 +258,7 @@ app/
   embedding.py   fastembed (ONNX) / hashing yedek
   clustering.py  artımlı olay gruplama
   scoring.py     etki puanı ve döküm
+  web/           site: app.py (sayfalar), queries.py, format.py (Türkçe tarih/sayı), templates/, static/
   report/        günlük rapor: builder.py (seçim, birleştirme, kayıt), llm.py (Claude çağrısı), __main__.py (CLI)
   signals/       dış sinyaller: refresh.py (ağdan çek, önbelleğe yaz), compute.py (olaylarla eşleştir),
                  trends_backends.py (trendspy / resmî API iskeleti)

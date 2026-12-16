@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Kaynak durumu · Finans Haber Radarı{% endblock %}
+{% block main %}
+<div class="wide">
+  <h1>Kaynak durumu</h1>
+  <p class="lead">Bir kaynak hata verse de diğerleri çalışmaya devam eder. Sorunlu kaynaklar üstte.</p>
+  <div class="table-wrap">
+  <table class="status">
+    <thead><tr><th scope="col">Kaynak</th><th scope="col">Durum</th><th scope="col">Son başarılı çekim</th><th scope="col" class="num">Son 24 saat</th><th scope="col" class="num">Toplam</th><th scope="col">En yeni haber</th><th scope="col">Son hata</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr class="st-{{ r.state|replace('ı','i')|replace('ş','s')|replace('ç','c') }}">
+        <th scope="row">{{ r.cfg.name }}<span class="row-meta">{{ r.cfg.type }}, her {{ r.cfg.interval_minutes }} dk</span></th>
+        <td><span class="state">{{ r.state }}</span>{% if r.st and r.st.consecutive_failures %}<span class="row-meta">{{ r.st.consecutive_failures }} kez üst üste</span>{% endif %}</td>
+        <td>{% if r.st and r.st.last_success_at %}{{ r.st.last_success_at|tarih_saat }}<span class="row-meta">{{ r.st.last_success_at|once(now) }}</span>{% else %}—{% endif %}</td>
+        <td class="num">{{ r.last24 }}</td>
+        <td class="num">{{ r.total }}</td>
+        <td>{% if r.newest %}{{ r.newest|tarih_saat }}{% else %}—{% endif %}</td>
+        <td class="err">{% if r.st and r.st.last_error and r.st.consecutive_failures %}{{ r.st.last_error[:240] }}<span class="row-meta">{{ r.st.last_error_at|tarih_saat }}</span>{% else %}—{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <h2>Dış sinyaller</h2>
+  <div class="table-wrap">
+  <table class="status">
+    <thead><tr><th scope="col">Sinyal</th><th scope="col">Son güncelleme</th><th scope="col">Ayrıntı</th></tr></thead>
+    <tbody>
+    {% for sg in signals %}
+      <tr><th scope="row">{{ sg.name }}</th><td>{% if sg.at %}{{ sg.at|tarih_saat }}<span class="row-meta">{{ sg.at|once(now) }}</span>{% else %}—{% endif %}</td><td>{{ sg.detail }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

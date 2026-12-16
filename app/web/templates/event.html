@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_scorebar.html" import scorebar %}
+{% block title %}{{ ev.title }} · Finans Haber Radarı{% endblock %}
+{% block main %}
+<article class="event narrow">
+  <header class="event-head">
+    {{ scorebar(ev.score, ev.score_breakdown) }}
+    <div>
+      <h1>{{ ev.title }}</h1>
+      <p class="event-meta">{{ ev.n_sources }} kaynak, {{ ev.n_articles }} haber. İlk haber {{ ev.first_seen|tarih_saat }}, son haber {{ ev.last_seen|tarih_saat }}.</p>
+      {% if ev.tickers %}<ul class="tickers">{% for t in ev.tickers %}<li><a href="/hisse/{{ t }}">{{ t }}</a></li>{% endfor %}</ul>{% endif %}
+    </div>
+  </header>
+
+  <section class="why-rank" aria-labelledby="neden">
+    <h2 id="neden">Neden üst sırada?</h2>
+    <table class="breakdown">
+      <thead><tr><th scope="col">Sinyal</th><th scope="col">Ne oldu</th><th scope="col" class="num">Katkı</th></tr></thead>
+      <tbody>
+      {% for key, label in SIGNAL_LABELS.items() %}{% set b = (ev.score_breakdown or {}).get(key) %}{% if b %}
+        <tr>
+          <th scope="row"><i class="swatch sig-{{ key }}" aria-hidden="true"></i>{{ label }}</th>
+          <td>{{ sinyal_aciklama(key, b) }}</td>
+          <td class="num">{{ b.katki|ondalik }}</td>
+        </tr>
+      {% endif %}{% endfor %}
+      </tbody>
+      <tfoot><tr><th scope="row" colspan="2">Toplam etki puanı</th><td class="num">{{ ev.score|ondalik }}</td></tr></tfoot>
+    </table>
+    <p class="hint">Her sinyal 0 ile 1 arasında ölçülür ve <code>config/scoring.yaml</code> ağırlıklarıyla toplanır. Verisi alınamayan sinyal hesaba katılmaz.</p>
+  </section>
+
+  <section aria-labelledby="zaman">
+    <h2 id="zaman">Kaynaklar ve zaman çizelgesi</h2>
+    <ol class="timeline">
+    {% for a in articles %}
+      <li{% if a.duplicate_of %} class="dup"{% endif %}>
+        <time datetime="{{ (a.published_at or a.fetched_at).isoformat() }}">{{ (a.published_at or a.fetched_at)|tarih_saat }}</time>
+        <div>
+          <a href="{{ a.url }}" rel="noopener nofollow" target="_blank" data-out="{{ ev.id }}"><span class="src-name">{{ source_name(a.source) }}</span> {{ a.title }}</a>
+          {% if a.summary %}<p>{{ a.summary }}</p>{% endif %}
+          {% if a.duplicate_of %}<p class="hint">Aynı kaynağın tekrar haberi.</p>{% endif %}
+        </div>
+      </li>
+    {% endfor %}
+    </ol>
+  </section>
+</article>
+{% endblock %}

@@ -1,0 +1,13 @@
+<ol class="live-list" data-live-list>
+{% for e in live %}
+  <li>
+    <a href="/olay/{{ e.id }}">
+      <span class="live-score">{{ (e.score + 0.5)|int }}</span>
+      <span class="live-title">{{ e.title }}</span>
+      <span class="live-meta">{{ e.n_sources }} kaynak, {{ e.last_seen|once(now) }}</span>
+    </a>
+  </li>
+{% else %}
+  <li class="empty">Son 6 saatte haber gelmedi. Toplayıcının çalıştığını <a href="/yonetim">kaynak durumundan</a> kontrol edin.</li>
+{% endfor %}
+</ol>

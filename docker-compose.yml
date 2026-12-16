@@ -14,3 +14,22 @@ services:
     # işlem bitince bellekten atılır (config/clustering.yaml → keep_loaded).
     mem_limit: 1g
     cpus: 1.0
+
+  web:
+    build: .
+    restart: unless-stopped
+    command: ["python", "-m", "app", "web", "--port", "8000"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: sqlite:////app/data/nnews.db
+    ports:
+      - "8000:8000"          # yalnızca bu bilgisayardan: "127.0.0.1:8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./config:/app/config:ro
+    depends_on:
+      - collector
+    mem_limit: 256m
+    cpus: 0.5

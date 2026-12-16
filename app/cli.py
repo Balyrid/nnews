@@ -149,6 +149,13 @@ def cmd_signals(args) -> int:
     return 0
 
 
+def cmd_web(args) -> int:
+    from .web import run
+
+    run(host=args.host, port=args.port)
+    return 0
+
+
 def cmd_run(args) -> int:
     from .scheduler import run_scheduler
 
@@ -196,6 +203,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--only", choices=["trends", "interest", "popular", "wiki"], help="yalnızca bir sinyal")
     p.add_argument("--no-rescore", action="store_true", help="yeniledikten sonra puanları güncelleme")
     p.set_defaults(func=cmd_signals)
+    p = sub.add_parser("web", help="Web sitesini başlat (varsayılan http://0.0.0.0:8000)")
+    p.add_argument("--host", default="0.0.0.0")
+    p.add_argument("--port", type=int, default=8000)
+    p.set_defaults(func=cmd_web)
     p = sub.add_parser("run", help="Zamanlayıcıyı başlat (15 dk'da bir toplama)")
     p.set_defaults(func=cmd_run)
 

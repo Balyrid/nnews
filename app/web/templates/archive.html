@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Arşiv · Finans Haber Radarı{% endblock %}
+{% block main %}
+<div class="narrow">
+  {% if missing %}
+  <p class="notice">{{ selected|uzun_tarih }} için rapor yok. Listeden başka bir gün seçin.</p>
+  {% endif %}
+  {% include "_archive_nav.html" %}
+  {% if not dates %}<p class="empty">Henüz kayıtlı rapor yok. İlk rapor her sabah otomatik hazırlanır.</p>{% endif %}
+</div>
+{% endblock %}

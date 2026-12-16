@@ -16,4 +16,5 @@ COPY config ./config
 RUN useradd --create-home --uid 1000 radar && mkdir -p /app/data && chown radar /app/data
 USER radar
 
+EXPOSE 8000
 CMD ["python", "-m", "app", "run"]

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_scorebar.html" import scorebar %}
+{% block title %}{{ ticker }} haberleri · Finans Haber Radarı{% endblock %}
+{% block main %}
+<div class="narrow">
+  <header class="ticker-head">
+    <h1>{{ ticker }}</h1>
+    {% if company %}<p>{{ company }}</p>{% endif %}
+  </header>
+  <section aria-labelledby="olaylar">
+    <h2 id="olaylar">Son 30 günün olayları</h2>
+    {% if events %}
+    <ol class="rows">
+    {% for e in events %}
+      <li>{{ scorebar(e.score, e.score_breakdown, compact=true) }}
+        <div><a href="/olay/{{ e.id }}">{{ e.title }}</a><p class="row-meta">{{ e.last_seen|tarih_saat }}, {{ e.n_sources }} kaynak</p></div></li>
+    {% endfor %}
+    </ol>
+    {% else %}<p class="empty">Son 30 günde {{ ticker }} geçen olay yok.</p>{% endif %}
+  </section>
+  {% if items %}
+  <section aria-labelledby="raporlarda">
+    <h2 id="raporlarda">Günlük raporlarda</h2>
+    <ol class="rows">
+    {% for d, it in items %}
+      <li><span class="row-date"><a href="/rapor/{{ d }}#madde-{{ it.rank }}">{{ d|kisa_tarih }}</a></span>
+        <div><a href="/rapor/{{ d }}#madde-{{ it.rank }}">{{ it.title }}</a>{% if it.why %}<p class="row-meta">{{ it.why }}</p>{% endif %}</div></li>
+    {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

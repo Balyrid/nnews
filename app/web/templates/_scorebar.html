@@ -1,0 +1,8 @@
+{# Puan şeridi: büyük puan + sinyal katkılarına bölünmüş çubuk. Argümanlar: score, breakdown, href #}
+{% macro scorebar(score, breakdown, compact=false) -%}
+{% set segs = segments(breakdown) %}
+<div class="score{% if compact %} score--compact{% endif %}" aria-label="Etki puanı {{ (score + 0.5)|int }} / 100">
+  <span class="score-num">{{ (score + 0.5)|int }}</span>
+  <span class="score-bar" aria-hidden="true">{% for sg in segs %}<i class="sig-{{ sg.key }}" style="width:{{ '%.1f'|format(sg.katki) }}%" title="{{ sg.label }}: {{ '%.1f'|format(sg.katki) }}"></i>{% endfor %}</span>
+</div>
+{%- endmacro %}

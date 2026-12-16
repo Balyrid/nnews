@@ -1,0 +1,40 @@
+{% from "_scorebar.html" import scorebar %}
+{# report: rapor JSON'u #}
+<article class="report">
+  <header class="report-head">
+    <h1>{{ report.date|uzun_tarih }}</h1>
+    <p class="report-sub">
+      Saat {{ report.window.end|saat }} itibarıyla son 24 saatin {{ report["items"]|length }} olayı.
+      {% if not report.generator.llm %}Bu rapor Claude olmadan, kaynak başlıklarıyla hazırlandı.{% endif %}
+    </p>
+  </header>
+  {% if report.summary %}
+  <section class="digest" aria-label="Günün özeti">
+    <h2>Günün özeti</h2>
+    <p>{{ report.summary }}</p>
+  </section>
+  {% endif %}
+  <ol class="items">
+  {% for it in report["items"] %}
+    <li class="item" id="madde-{{ it.rank }}">
+      {{ scorebar(it.score, it.score_breakdown) }}
+      <div class="item-body">
+        <h3><a href="/olay/{{ it.event_ids[0] }}">{{ it.title }}</a></h3>
+        {% if it.summary %}<p class="item-sum">{{ it.summary }}</p>{% endif %}
+        {% if it.why %}<p class="item-why"><strong>Neden önemli?</strong> {{ it.why }}</p>{% endif %}
+        <div class="item-foot">
+          {% if it.tickers %}<ul class="tickers" aria-label="Hisseler">{% for t in it.tickers %}<li><a href="/hisse/{{ t }}">{{ t }}</a></li>{% endfor %}</ul>{% endif %}
+          <details class="sources">
+            <summary>{{ it.sources|length }} haber, {{ it.n_sources }} kaynak</summary>
+            <ul>
+            {% for src in it.sources %}
+              <li><a href="{{ src.url }}" rel="noopener nofollow" target="_blank" data-out="{{ it.event_ids[0] }}"><span class="src-name">{{ src.source_name }}</span> {{ src.title }}</a> <time datetime="{{ src.published_at }}">{{ src.published_at|tarih_saat }}</time></li>
+            {% endfor %}
+            </ul>
+          </details>
+        </div>
+      </div>
+    </li>
+  {% endfor %}
+  </ol>
+</article>
