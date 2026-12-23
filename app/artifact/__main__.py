@@ -44,7 +44,7 @@ def read_docs(files: list[str]) -> dict[str, dict[str, dict]]:
             if "data" not in row:
                 raise state.StateError(f"{name}: {row['id']} belgesinin içeriği gelmemiş")
             key = row["id"]
-            col = ("radar" if key in ("live", "index", "status") else
+            col = ("radar" if key in ("live", "index", "status", "field") else
                    "state" if key == "meta" or (key[:1] == "p" and key[1:].isdigit()) else
                    "events" if key[:1] == "b" and key[1:].isdigit() else None)
             if col is None:
@@ -134,11 +134,13 @@ def publish(run: dict, report: dict | None) -> int:
             for k in unseen:     # sürümünü bilmediğimiz kümeyi yazmak bütün çağrıyı reddettirir
                 print(f"  uyarı: events/{k} okunmamış, bu turda atlandı")
                 del shards[k]
+            field = export.field_doc(s, now)
             index = export.index_doc(s, old_index, shards, [report] if report else [], now)
         docs.update({f"events/{k}": d for k, d in sorted(shards.items())})
         if report:
             docs[f"reports/{report['date']}"] = export.report_doc(report)
         docs["radar/index"] = index
+        docs["radar/field"] = field
     with Session() as s:
         docs["radar/status"] = export.status_doc(s, load_sources()[1], now)
     if run["ok"]:

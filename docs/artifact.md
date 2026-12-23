@@ -2,7 +2,8 @@
 
 Site, sunucu olmadan claude.ai'de özel bir sayfa olarak da yaşayabilir:
 
-- **Sayfa** (`artifact/index.html`): tek dosya, yalnızca gösterir. Verisini artifact'in kendi veritabanından
+- **Sayfa** (`artifact/index.html` ve açılış sahnesi için `artifact/three.min.js`, three.js 0.149.0): yalnızca
+  gösterir. Verisini artifact'in kendi veritabanından
   canlı okur; yeni veri yazılınca açık sayfa kendiliğinden yenilenir.
 - **Görev:** claude.ai'deki zamanlanmış görev her seferinde boş bir makinede başlar, bu depoyu klonlar,
   `scripts/artifact.sh` ile haberleri toplar ve çıkan belgeleri artifact veritabanına yazar.
@@ -21,6 +22,7 @@ Site, sunucu olmadan claude.ai'de özel bir sayfa olarak da yaşayabilir:
 | Yol | İçerik |
 |---|---|
 | `radar/live` | son güncelleme zamanı ve "Şu an öne çıkanlar" |
+| `radar/field` | açılış sahnesi: dünden bugüne olayların kimliği, puanı, günün dakikası ve başlığı |
 | `radar/index` | arşiv günleri, hisse → olaylar ve rapor maddeleri (30 gün), olay kümeleri |
 | `radar/status` | kaynak durumu |
 | `events/b<n>` | 100'lük olay kümeleri (olay 512 → `b5`); birleşen olay `{"m": yeni kimlik}` |

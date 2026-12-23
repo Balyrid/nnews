@@ -7,7 +7,7 @@ geçtiği olaya yönlendirilir ({"m": yeni kimlik}).
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
@@ -145,6 +145,19 @@ def status_doc(s: Session, sources: list[SourceConfig], now: datetime) -> dict:
 
 def live_doc(Session_: sessionmaker[Session], now: datetime) -> dict:
     return {"updatedAt": iso(now), "events": live_items(Session_, now=now)}
+
+
+def field_doc(s: Session, now: datetime, limit: int = 1200) -> dict:
+    """Açılış sahnesi: dünden bugüne bütün olaylar. Sütunlar hâlinde (iç içe dizi yok), puana göre sıralı.
+    `at`: son haberin İstanbul saatiyle günün kaçıncı dakikası olduğu."""
+    start = to_ist(now).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=1)
+    rows = list(s.scalars(select(EventRow).where(EventRow.last_seen >= start.astimezone(timezone.utc).replace(tzinfo=None))
+                          .order_by(EventRow.score.desc())))
+    top = rows[:limit]
+    local = [to_ist(e.last_seen) for e in top]
+    return {"updatedAt": iso(now), "total": len(rows), "id": [e.id for e in top],
+            "score": [round(e.score) for e in top], "at": [d.hour * 60 + d.minute for d in local],
+            "title": [truncate(e.title, 90) for e in top]}
 
 
 def report_doc(report: dict) -> dict:

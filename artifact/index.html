@@ -4,33 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Finans Haber Radarı</title>
-<meta name="claude:search" content="Finans ve borsa haberleri için Türkçe haber radarı. Günlük raporu ve o an öne çıkan olayları etki puanına göre sıralar; her olayın puan dökümünü, kaynak bağlantılarını ve ilgili hisse kodlarını gösterir. Arşivde gün seçilir, hisse kodu aranır, kaynakların çalışıp çalışmadığı izlenir. Lacivert gece ve açık gündüz görünümlü haber panosu.">
+<meta name="claude:search" content="Finans ve borsa haberleri için Türkçe haber radarı. Açılışta dünden bugüne bütün olaylar üç boyutlu, 24 saatlik bir kadranda çizgi olarak durur; sayfa kaydıkça yalnızca günün raporuna girenler kalır. Altında etki puanına göre sıralı günlük rapor ve o an öne çıkan olaylar var. Olay, hisse, arşiv ve kaynak sayfaları içerir. Beyaz ya da siyah zeminde sade, tek vurgu renkli.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&display=swap">
 <style>
-/* Renkler: koyu = gece lacivert, açık = gündüz kâğıdı. Temayı görüntüleyici belirler (data-theme ya da sistem). */
+/* Beyaz, siyah, bir vurgu. Ayrım çizgiyle değil boşlukla. Temayı görüntüleyici belirler. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#F3F4F0, #0F1C26);
-  --surface: light-dark(#FFFFFF, #16262F);
-  --line: light-dark(#D9DDD6, #24363F);
-  --field: light-dark(#7C8A92, #5E7686);
-  --text: light-dark(#14222C, #E7E2D4);
-  --muted: light-dark(#55656F, #93A3AE);
-  --accent: light-dark(#8F5600, #E2A73C);
-  --accent-ink: light-dark(#FFFFFF, #0F1C26);
-  --warn-bg: light-dark(#FBE7C2, #3A2E17);
-  --bad: light-dark(#B23A2E, #E9796D);
-  --ok: light-dark(#23694A, #6FB58E);
-  --track: light-dark(#E0E4DD, #22343E);
-  --kaynak_sayisi: light-dark(#C98A16, #E2A73C);
-  --google_trends: light-dark(#23877E, #4FB3A9);
-  --en_cok_okunan: light-dark(#B8506A, #D9798E);
-  --wikipedia: light-dark(#6E5FC4, #9C8FE0);
-  --site_tiklanma: light-dark(#9E8547, #C9B27A);
-  --tazelik: light-dark(#8FA1AD, #5E7686);
-  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
-  --sm: .875rem;
+  --bg: light-dark(#FFFFFF, #000000);
+  --ink: light-dark(#0C0D0D, #F4F4F4);
+  --muted: light-dark(#686C6D, #969A9B);
+  --faint: light-dark(#E6E7E7, #26282A);
+  --accent: light-dark(#007C89, #45C3CE);
+  --gutter: clamp(1.25rem, 4vw, 4rem);
 }
 :root[data-theme=light] { color-scheme: light }
 :root[data-theme=dark] { color-scheme: dark }
@@ -38,234 +24,211 @@
 *, *::before, *::after { box-sizing: border-box; min-width: 0 }
 html { -webkit-text-size-adjust: 100% }
 body {
-  margin: 0; background: var(--bg); color: var(--text); overflow-x: clip;
-  font: 400 1rem/1.55 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-variant-numeric: tabular-nums lining-nums; overflow-wrap: anywhere;
+  margin: 0; background: var(--bg); color: var(--ink); overflow-x: clip; position: relative;
+  font: 400 1.0625rem/1.55 "Schibsted Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  overflow-wrap: anywhere;
 }
 h1, h2, h3, p { margin: 0 }
-h1, h2, h3 { line-height: 1.25; font-weight: 600; text-wrap: balance }
-h1 { font-size: 2.25rem; letter-spacing: -.01em }
-h2, h3 { font-size: 1.125rem }
-a { color: inherit; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: .2em }
-a:hover { text-decoration-color: var(--accent) }
+h1, h2, h3 { font-weight: 500; line-height: 1.12; letter-spacing: -.02em; text-wrap: balance }
+h1 { font-size: clamp(2rem, 4.4vw, 3.25rem) }
+h2 { font-size: 1.375rem }
+a { color: inherit; text-decoration: none }
+a:hover { color: var(--accent) }
 ol, ul { list-style: none; margin: 0; padding: 0 }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 2px }
 main:focus { outline: none }
 [hidden] { display: none !important }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
-.skip { position: absolute; left: -999px; top: 0; z-index: 9; background: var(--accent); color: var(--accent-ink); padding: .5rem 1rem }
-.skip:focus { left: 1rem }
-.muted { color: var(--muted) }
-.small { font-size: var(--sm); color: var(--muted) }
-button {
-  font: inherit; font-weight: 500; min-height: 2.75rem; padding: .375rem 1rem; cursor: pointer;
-  border: 1px solid var(--accent); border-radius: 4px; background: var(--accent); color: var(--accent-ink);
-}
-button.quiet { background: none; color: var(--accent) }
+.skip { position: absolute; left: -999px; top: 0; z-index: 9; background: var(--ink); color: var(--bg); padding: .75rem 1rem }
+.skip:focus { left: 0 }
+.muted, .small { color: var(--muted) }
+.small { font-size: .9375rem }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; min-height: 2.75rem; cursor: pointer }
+button:hover { color: var(--accent) }
+.text { font-weight: 500; text-decoration: underline; text-underline-offset: .3em; text-decoration-thickness: 1px }
 
-.top, main, .foot, .age { max-width: 76rem; margin-inline: auto; padding-inline: 1.5rem }
-
-/* üst çubuk */
-.top { display: flex; align-items: center; justify-content: space-between; gap: .5rem 1rem; flex-wrap: wrap; padding-block: .625rem }
-.brand { display: inline-flex; align-items: center; gap: .625rem; min-height: 2.75rem; text-decoration: none; font-weight: 600; font-size: 1.125rem }
-.brand svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: var(--muted); stroke-width: 1.2; flex: none }
-.brand .blip { fill: var(--accent); stroke: none }
-.nav { display: flex; align-items: center; gap: 1.25rem }
-.nav > a { display: grid; place-items: center; min-height: 2.75rem; text-decoration: none; color: var(--muted); border-block: 2px solid transparent }
-.nav > a:hover { color: var(--text) }
-.nav > a[aria-current] { color: var(--text); border-bottom-color: var(--accent) }
-.search { position: relative; width: 13rem }
-input {
-  font: inherit; width: 100%; min-height: 2.75rem; padding: .375rem .75rem;
-  border: 1px solid var(--field); border-radius: 4px; background: var(--surface); color: var(--text);
-}
+/* üst satır: ad ve verinin yaşı, menü, arama */
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: .25rem 2rem; padding: 1.25rem var(--gutter); position: relative; z-index: 3 }
+.brand { display: inline-block; font-weight: 600; letter-spacing: -.01em; padding: .5rem 0 0 }
+.age { font-size: .9375rem; color: var(--muted) }
+.age.stale { color: var(--ink) }
+.age.stale b { font-weight: 600 }
+.nav { display: flex; align-items: center; gap: 1.75rem; flex: none }
+.nav > a { display: grid; place-items: center; min-height: 2.75rem; color: var(--muted) }
+.nav > a:hover, .nav > a[aria-current] { color: var(--ink) }
+.search { position: relative; width: 9rem }
+input { font: inherit; color: inherit; width: 100%; min-height: 2.75rem; padding: 0; background: none; border: 0; border-bottom: 1px solid var(--muted); border-radius: 0 }
+input:focus { outline: none; border-color: var(--accent); box-shadow: 0 1px 0 var(--accent) }
 input::placeholder { color: var(--muted); opacity: 1 }
-.hits { position: absolute; z-index: 5; inset: calc(100% + 4px) 0 auto auto; width: max(100%, 19rem); max-width: calc(100vw - 2rem);
-  background: var(--surface); border: 1px solid var(--field); border-radius: 4px; box-shadow: 0 8px 24px rgb(0 0 0 / .25) }
-.hits li { display: flex; gap: .75rem; align-items: center; min-height: 2.75rem; padding: .25rem .75rem; cursor: pointer; font-size: var(--sm) }
-.hits li + li { border-top: 1px solid var(--line) }
-.hits b { font: 500 var(--sm) var(--mono); color: var(--accent); flex: none; width: 3.75rem }
-.hits [aria-selected=true], .hits [role=option]:hover { background: color-mix(in srgb, var(--accent) 16%, transparent) }
+.hits { position: absolute; z-index: 5; top: calc(100% + .5rem); right: 0; width: 18rem; max-width: calc(100vw - 2.5rem); background: var(--bg); padding: .5rem 0; box-shadow: 0 0 0 1px var(--faint) }
+.hits li { display: flex; gap: 1rem; align-items: center; min-height: 2.75rem; padding: 0 1rem; cursor: pointer; font-size: .9375rem }
+.hits b { font-weight: 600; flex: none; width: 4rem }
+.hits [aria-selected=true], .hits [role=option]:hover { background: var(--faint) }
 
-/* veri yaşı: her sayfada, içerikten önce */
-.age > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .75rem; border-block: 1px solid var(--line); padding: .5rem 0 }
-.age b { font-weight: 600 }
-.age.stale > div { background: var(--warn-bg); border: 1px solid var(--accent); border-radius: 4px; padding: .625rem .875rem }
+/* açılış: iki günün olayları 24 saatlik kadranda */
+.home .top { position: absolute; inset: 0 0 auto }
+.hero { height: 190vh; height: 190svh }
+.stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: clip; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 var(--gutter) clamp(1.5rem, 4vh, 3rem) }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .6s }
+.stage.ready canvas { opacity: 1 }
+.hero.flat { height: auto }
+.hero.flat .stage { position: static; height: auto; padding-top: 11rem }
+.hero.flat .how { display: none }
+.tags { position: absolute; inset: 0; pointer-events: none }
+.tag { position: absolute; left: 0; top: 0; font-size: .9375rem; line-height: 1.3; white-space: nowrap; will-change: transform; transition: opacity .3s }
+.tag.hour { color: var(--muted); font-size: .8125rem; margin: -.5em 0 0 -.6em }
+.tag.name { width: max-content; max-width: 15rem; white-space: normal; padding-left: .625rem }
+.tag.name > span { position: absolute; left: 0; bottom: 0; width: 1px; background: var(--accent) }
+.tag.name b { color: var(--accent); font-weight: 600; margin-right: .4rem }
+.tag.pick { background: var(--bg); padding: .125rem .5rem; margin: -.8em 0 0 .75rem; z-index: 2 }
+.words { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 1.5rem 3rem; pointer-events: none }
+.words a { pointer-events: auto }
+.words h1 { font-size: clamp(2.25rem, 5vw, 5.25rem); line-height: 1.04; letter-spacing: -.035em; text-wrap: wrap }
+.words h1 span { display: block; transition: color .5s }
+.words h1 span + span { color: var(--muted) }
+.few .words h1 span { color: var(--muted) }
+.few .words h1 span + span { color: var(--ink) }
+.words p { max-width: 19rem; color: var(--muted); font-size: .9375rem }
+.words p a { display: inline-block; margin-top: .75rem; color: var(--ink) }
 
-main { padding-block: 2rem 3rem; min-height: 60vh }
-.narrow { max-width: 46rem }
-.narrow section { margin-top: 2.5rem }
-.narrow > .state { margin-top: 0 }
-.narrow section > h2 { margin-bottom: .75rem }
-.foot { color: var(--muted); font-size: var(--sm); padding-bottom: 2.5rem }
-.foot p { border-top: 1px solid var(--line); padding-top: 1.25rem }
+/* rapor: solda gün ve özet durur, sağda başlıklar akar */
+main { padding: clamp(2rem, 6vh, 4rem) var(--gutter) 6rem; min-height: 70vh }
+.home main { padding-top: 0 }
+.hero { margin-inline: calc(-1 * var(--gutter)) }
+.today { padding-top: clamp(4rem, 12vh, 8rem) }
+.tabs { display: flex; flex-wrap: wrap; gap: 0 1.75rem; margin-bottom: clamp(2rem, 5vh, 3.5rem) }
+.tabs button { font-size: 1.0625rem; color: var(--muted) }
+.tabs button[aria-pressed=true] { color: var(--ink); font-weight: 600 }
+.pair { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 3rem clamp(3rem, 8vw, 8rem); align-items: start }
+.lead h1, .lead h2 { text-wrap: wrap; font-size: clamp(2rem, 3.6vw, 3.25rem); letter-spacing: -.03em; line-height: 1.05 }
+.lead > .muted { margin-top: .75rem }
+.lead .digest { margin-top: 2rem; max-width: 34rem; white-space: pre-line }
+.lead .text { display: inline-block; margin-top: 1.5rem }
+@media (min-width: 900px) and (min-height: 640px) { .lead { position: sticky; top: 3rem } }
 
-.split { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 3rem; align-items: start }
-.side { position: sticky; top: 1rem }
-.jump { display: none; margin-top: .75rem }
-@media (max-width: 960px) {
-  .split { grid-template-columns: minmax(0, 1fr); gap: 2.5rem }
-  .side { position: static }
-  .jump { display: inline-block }
-}
-@media (max-width: 800px) { .nav { width: 100% } .search { margin-left: auto } }
-
-.notice { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: .625rem .875rem; margin-bottom: 1.5rem }
-.state { max-width: 40rem }
-.state p { margin-top: .75rem }
-.state button { margin-top: 1.25rem }
-
-/* yükleniyor */
-.skel i { display: block; height: 1rem; margin-top: 1rem; border-radius: 3px; background: var(--track) }
-.skel i:first-of-type { height: 2.25rem; width: 60%; margin-top: .5rem }
-.skel i:nth-of-type(3n) { width: 82% }
-@media (prefers-reduced-motion: no-preference) {
-  .skel i { animation: pulse 1.6s ease-in-out infinite alternate }
-  @keyframes pulse { to { opacity: .45 } }
-}
-
-/* puan şeridi: imza öğe */
-.score { display: flex; flex-direction: column; gap: .375rem; padding-top: .125rem }
-.score b { font: 500 2.25rem/1 var(--mono); letter-spacing: -.02em }
-.bar { display: flex; height: .375rem; background: var(--track); border-radius: 1px; overflow: hidden }
-.bar i { display: block; height: 100%; flex: none }
-.bar i + i { box-shadow: inset 1px 0 0 var(--bg) }
-.score.compact { gap: .25rem }
-.score.compact b { font-size: 1.375rem }
-.score.compact .bar { height: .25rem }
-.legend { display: flex; flex-wrap: wrap; gap: .125rem 1rem; margin-top: .75rem; font-size: var(--sm); color: var(--muted) }
-.sw { display: inline-block; width: .625rem; height: .625rem; margin-right: .4375rem; border-radius: 1px }
-
-/* rapor */
-.head { margin-bottom: 1.75rem }
-.head > .muted { margin-top: .375rem }
-.digest { max-width: 42rem; margin-bottom: 2rem }
-.digest h2 { font-size: 1rem; color: var(--accent); font-weight: 500; margin-bottom: .5rem }
-.digest p { font-size: 1.375rem; line-height: 1.5; white-space: pre-line }
-.item { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 1.25rem; padding: 1.5rem 0; border-bottom: 1px solid var(--line); scroll-margin-top: 1rem }
-.item:first-child { border-top: 1px solid var(--line) }
-.item.hit { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%) }
-.item > div:last-child { max-width: 42rem }
-.item h3 { font-size: 1.375rem; line-height: 1.3; text-wrap: pretty }
-.item h3 a { text-decoration: none }
-.item h3 a:hover { text-decoration: underline; text-decoration-color: var(--accent) }
-.item p { margin-top: .5rem }
+.item { display: grid; grid-template-columns: 5rem minmax(0, 1fr); scroll-margin-top: 2rem }
+.item + .item { margin-top: clamp(2.75rem, 7vh, 4.5rem) }
+.n { font-variant-numeric: tabular-nums; font-weight: 400; font-size: 2rem; line-height: 1; letter-spacing: -.03em; color: var(--muted) }
+.item h3 { font-size: clamp(1.375rem, 2vw, 1.75rem); text-wrap: pretty }
+.item p { margin-top: .75rem; max-width: 40rem }
 .item .why { color: var(--muted) }
-.item .why strong { color: var(--text); font-weight: 500 }
-.chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem }
-.chips a {
-  display: grid; place-items: center; min-height: 1.75rem; padding: 0 .5rem; font: 500 var(--sm) var(--mono);
-  text-decoration: none; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); border-radius: 3px;
-}
-.chips a:hover { background: var(--accent); color: var(--accent-ink) }
-details { margin-top: .5rem; font-size: var(--sm) }
-summary { cursor: pointer; color: var(--muted); width: max-content; max-width: 100%; padding: .375rem 0 }
-summary:hover { color: var(--text) }
-details li { padding: .375rem 0 }
-details li + li { border-top: 1px solid var(--line) }
-.src { color: var(--muted); font-weight: 500 }
-details time { color: var(--muted); white-space: nowrap }
+.item.hit .n, .item:first-child .n { color: var(--accent) }
+.meta { display: flex; flex-wrap: wrap; gap: 0 1.25rem; align-items: baseline; margin-top: .5rem; font-size: .9375rem }
+.chips { display: flex; flex-wrap: wrap; gap: 0 1rem }
+.chips a { display: inline-grid; place-items: center; min-height: 2.75rem; font-weight: 600; color: var(--accent) }
+.chips a:hover { color: var(--ink) }
+details { flex: 1 1 14rem }
+summary { cursor: pointer; color: var(--muted); display: inline-flex; align-items: center; min-height: 2.75rem }
+summary::-webkit-details-marker { display: none }
+summary::after { content: "+"; margin-left: .5rem; font-size: 1.125rem; line-height: 1 }
+details[open] summary::after { content: "\2212" }
+summary:hover { color: var(--accent) }
+details[open] { flex-basis: 100% }
+details li { padding: .4rem 0 }
+.src, details time { color: var(--muted) }
 
-/* canlı liste */
-.live .small { margin: .25rem 0 .75rem }
-.live ol { border-top: 1px solid var(--line) }
-.live li { border-bottom: 1px solid var(--line) }
-.live a { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); column-gap: .75rem; padding: .625rem 0; text-decoration: none }
-.live a:hover .t { text-decoration: underline; text-decoration-color: var(--accent) }
-.live b { grid-row: span 2; font: 500 1.125rem/1.3 var(--mono); color: var(--accent) }
-.live .t { font-size: .9375rem; line-height: 1.4 }
-.live .m { font-size: .8125rem; color: var(--muted); margin-top: .125rem }
-.live .m span { font-family: var(--mono) }
+/* sıralı liste: canlı olaylar, hisse olayları, arşiv */
+.list li { display: grid; grid-template-columns: 5rem minmax(0, 1fr); align-items: baseline }
+.list li + li { margin-top: 1.75rem }
+.list .n { font-size: 1.5rem }
+.list .t { font-size: 1.1875rem; line-height: 1.35; font-weight: 500 }
+.list p { color: var(--muted); font-size: .9375rem; margin-top: .125rem }
+.live li:first-child .n { color: var(--accent) }
 
-/* arşiv */
-.pick { margin-top: .75rem }
-.pick label { display: block; font-size: var(--sm); color: var(--muted); margin-bottom: .375rem }
-.pick div { display: flex; gap: .5rem; max-width: 24rem }
+.narrow { max-width: 52rem }
+.narrow section { margin-top: 4rem }
+.narrow section > h2 { margin-bottom: 1.5rem }
+.notice { color: var(--muted); margin-bottom: 2rem }
+.state { max-width: 40rem }
+.state p { margin-top: .75rem; color: var(--muted) }
+.state p a, .muted a { color: var(--ink); text-decoration: underline; text-underline-offset: .3em; text-decoration-thickness: 1px }
+.state button { margin-top: 1rem }
+.skel i { display: block; height: 1rem; margin-top: 1.25rem; background: var(--faint) }
+.skel i:first-of-type { height: 2.5rem; width: 60%; margin-top: 0 }
+.skel i:nth-of-type(3n) { width: 82% }
+
+/* olay */
+.event h1 { font-size: clamp(2rem, 4.8vw, 3.75rem); letter-spacing: -.035em; line-height: 1.04; margin-top: 1rem }
+.event header > .n { font-size: clamp(3rem, 7vw, 5rem); color: var(--accent) }
+.event header .muted { margin-top: 1.25rem }
+.parts li { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 3rem; gap: 0 1.5rem; padding: .625rem 0 }
+.parts li > :nth-child(3) { text-align: right; font-variant-numeric: tabular-nums }
+.parts i { grid-column: 2; height: 2px; margin-top: .5rem; background: var(--ink) }
+.parts .sum { font-weight: 600 }
+.times li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) }
+.times li + li { margin-top: 1.5rem }
+.times time { color: var(--muted); font-size: .9375rem; padding-top: .1rem }
+.times p { color: var(--muted); font-size: .9375rem; margin-top: .25rem }
+
+/* arşiv ve kaynaklar */
+.pick { margin-top: 2rem; max-width: 22rem }
+.pick label { color: var(--muted); font-size: .9375rem }
+.pick div { display: flex; gap: 1.5rem }
 .pick button { flex: none }
-.mentions { border-top: 1px solid var(--line) }
-.mentions li { padding: .75rem 0; border-bottom: 1px solid var(--line) }
-.days { margin-top: 1.25rem; border-top: 1px solid var(--line) }
-.days li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-bottom: 1px solid var(--line); font-size: .9375rem }
-.days a { text-decoration: none; padding: .625rem 0; flex: 1 }
-.days a:hover { text-decoration: underline }
-.days a[aria-current] { color: var(--accent); font-weight: 600 }
-.days span { color: var(--muted); font-size: var(--sm); flex: none }
+.days { margin-top: 3rem }
+.days li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem }
+.days a { flex: 1; padding: .625rem 0; font-size: 1.1875rem; font-weight: 500 }
+.days span { color: var(--muted); font-size: .9375rem }
+.status { width: 100%; border-collapse: collapse; margin-top: 3rem }
+.status th, .status td { text-align: left; vertical-align: top; padding: .75rem 1.5rem .75rem 0; font-weight: 400 }
+.status thead th { color: var(--muted); font-size: .9375rem }
+.status tbody th { font-weight: 600 }
+.status span { color: var(--muted); margin-left: .5rem }
+.status .err { max-width: 22rem; font-size: .9375rem }
+.st-bad { font-weight: 600; color: light-dark(#B4231A, #FF8A7E) }
+.st-wait, .st-off { color: var(--muted) }
 
-/* olay ve hisse */
-.event-head { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 1.25rem }
-.event-head h1 { font-size: 1.75rem }
-.event-head p { margin-top: .5rem }
-table { width: 100%; border-collapse: collapse; font-size: var(--sm) }
-th, td { text-align: left; vertical-align: top; padding: .625rem 1rem .625rem 0; border-bottom: 1px solid var(--line) }
-thead th { color: var(--muted); font-weight: 400 }
-tbody th { font-weight: 500 }
-.num { text-align: right; padding-right: 0 }
-td.num { font-family: var(--mono) }
-.breakdown .num, .breakdown tbody th { white-space: nowrap }
-tfoot th, tfoot td { border-bottom: 0; font-weight: 600 }
-.timeline { border-top: 1px solid var(--line) }
-.timeline li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1rem; padding: .75rem 0; border-bottom: 1px solid var(--line) }
-.timeline time { color: var(--muted); font-size: var(--sm); padding-top: .125rem }
-.timeline p { color: var(--muted); font-size: var(--sm); margin-top: .25rem }
-.code { font-family: var(--mono); font-weight: 500; color: var(--accent) }
-.rows { border-top: 1px solid var(--line) }
-.rows li { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); gap: 1rem; padding: .75rem 0; border-bottom: 1px solid var(--line) }
-.rows .small { margin-top: .125rem }
+.foot { padding: 0 var(--gutter) 3rem; color: var(--muted); font-size: .9375rem }
+.foot p { max-width: 34rem }
 
-/* kaynak durumu */
-.status { margin-top: 1.5rem }
-.status .num { padding-right: 1.5rem }
-.status .err { max-width: 24rem }
-.status span { display: block; color: var(--muted) }
-.st-ok { color: var(--ok); font-weight: 600 }
-.st-bad { color: var(--bad); font-weight: 600 }
-.st-wait { color: var(--accent); font-weight: 600 }
-.st-off { color: var(--muted) }
-
-@media (max-width: 640px) {
-  .top, main, .foot, .age { padding-inline: 1rem }
-  h1 { font-size: 1.75rem }
-  main { padding-top: 1.5rem }
-  .nav { width: 100%; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem }
-  .search { width: 100% }
-  .hits { width: 100% }
-  .item, .event-head { grid-template-columns: 3.75rem minmax(0, 1fr); gap: .875rem }
-  .event-head h1 { font-size: 1.375rem }
-  .score b { font-size: 1.625rem }
-  .digest p, .item h3 { font-size: 1.125rem }
-  .chips a { min-height: 2.5rem; min-width: 2.75rem }
-  summary { padding: .625rem 0 }
-  .timeline li { grid-template-columns: minmax(0, 1fr); gap: .125rem }
-  .status thead { display: none }
-  .status tr { display: grid; padding-block: .75rem; border-bottom: 1px solid var(--line) }
-  .status th, .status td { border: 0; padding: .125rem 0; text-align: left; max-width: none }
-  .status tbody th { font-size: 1rem }
-  .status td { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: .5rem }
-  .status td::before { content: attr(data-l); color: var(--muted); font-family: "IBM Plex Sans", system-ui, sans-serif; font-weight: 400 }
-  .status td.none { display: none }
+@media (max-width: 899px) {
+  .pair { grid-template-columns: minmax(0, 1fr) }
+  .words { grid-template-columns: minmax(0, 1fr) }
 }
+@media (max-width: 640px) {
+  .top { flex-direction: column; padding-block: .75rem }
+  .nav { width: 100%; justify-content: space-between; gap: 1rem }
+  .search { width: 6.5rem }
+  .words h1 { font-size: min(7.4vw, 2.5rem) }
+  .tag.name { max-width: 10rem }
+  .item, .list li { grid-template-columns: 3.25rem minmax(0, 1fr) }
+  .n { font-size: 1.5rem }
+  .list .n { font-size: 1.25rem }
+  .parts li { grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem }
+  .parts li > .muted { grid-row: 2; grid-column: 1 / -1; font-size: .9375rem }
+  .parts li > .muted:empty { display: none }
+  .parts i { grid-column: 1 / -1 }
+  .times li { grid-template-columns: minmax(0, 1fr) }
+  .status thead { display: none }
+  .status tr { display: grid; padding-bottom: 1.75rem }
+  .status th, .status td { padding: .125rem 0 }
+  .status td { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr) }
+  .status td::before { content: attr(data-l); color: var(--muted) }
+  .status td.none { display: none }
+  .status span { margin-left: 0; display: block }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
 </style>
 </head>
 <body>
 <a class="skip" id="skip" href="#bugun">İçeriğe geç</a>
 <header class="top">
-  <a class="brand" href="#bugun">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><circle cx="12" cy="12" r="6"/><path d="M12 12 L20.5 6"/><circle cx="16.4" cy="8.8" r="1.6" class="blip"/></svg>
-    <span>Finans Haber Radarı</span>
-  </a>
+  <div>
+    <a class="brand" href="#giris">Finans Haber Radarı</a>
+    <div class="age" id="age"><div id="age-line">Son güncelleme denetleniyor…</div></div>
+  </div>
   <nav class="nav" aria-label="Ana menü">
     <a href="#bugun" data-nav="bugun">Bugün</a>
     <a href="#arsiv" data-nav="arsiv rapor">Arşiv</a>
-    <a href="#durum" data-nav="durum">Kaynak durumu</a>
+    <a href="#durum" data-nav="durum">Kaynaklar</a>
     <form class="search" id="ticker-form" role="search">
       <label class="sr" for="ticker-q">Hisse kodu ya da şirket adı</label>
-      <input id="ticker-q" type="text" placeholder="Hisse ara: THYAO" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"
+      <input id="ticker-q" type="text" placeholder="Hisse ara" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"
         role="combobox" aria-expanded="false" aria-controls="ticker-hits" aria-autocomplete="list">
       <ul class="hits" id="ticker-hits" role="listbox" aria-label="Eşleşen hisseler" hidden></ul>
     </form>
   </nav>
 </header>
-<div class="age" id="age"><div id="age-line">Son güncelleme denetleniyor…</div></div>
 <main id="view" tabindex="-1"></main>
 <footer class="foot"><p>Haberlerin yalnızca başlığı, kısa girişi ve bağlantısı gösterilir; tam metin için kaynağa gidin. Saatler İstanbul saatidir.</p></footer>
 
@@ -376,34 +339,23 @@ function sinyalAciklama(key, b) {
   }
   return key === "site_tiklanma" ? `${num(ham.tiklama)} tıklama` : "";
 }
-const swatch = key => { const i = h("i", { class: "sw", "aria-hidden": "true" }); i.style.background = `var(--${key})`; return i; };
-function scoreBar(score, breakdown, compact) {
-  const bar = h("span", { class: "bar", "aria-hidden": "true" });
-  for (const [key, label] of Object.entries(SIGNALS)) {
-    const katki = Math.min(100, num(obj(obj(breakdown)[key]).katki));
-    if (katki <= 0) continue;
-    const seg = h("i", { title: `${label}: ${ondalik(katki)}` });
-    seg.style.width = `${katki}%`; seg.style.background = `var(--${key})`;
-    bar.append(seg);
-  }
-  return h("div", { class: compact ? "score compact" : "score", role: "img", "aria-label": `Etki puanı ${puan(score)} / 100` }, h("b", null, puan(score)), bar.children.length > 0 && bar);
-}
 
 /* ================================================================ ortak parçalar */
 const chips = list => {
   const ok = arr(list).filter(isTicker);
   return ok.length > 0 && h("ul", { class: "chips", "aria-label": "Hisseler" }, ok.map(t => h("li", null, h("a", { href: `#hisse-${t}` }, t))));
 };
+const score = v => h("span", { class: "n", role: "img", "aria-label": `Etki puanı ${puan(v)} / 100` }, puan(v));
 const eventLink = (id, title) => isId(id) ? h("a", { href: `#olay-${id}` }, str(title)) : str(title);
 const articleLink = a => {                 // https olmayan adres bağlantı olmaz, başlık düz metin kalır
   const url = httpsUrl(a.url), inside = [h("span", { class: "src" }, str(a.source_name || a.source)), " ", str(a.title)];
   return url ? h("a", { href: url, target: "_blank", rel: "noopener noreferrer nofollow" }, inside) : h("span", null, inside);
 };
-const state = (title, ...body) => h("section", { class: "state" }, h("h1", null, title), body.map(b => typeof b === "string" ? h("p", null, b) : b));
+const state = (title, ...body) => h("section", { class: "state" }, h(document.body.classList.contains("home") ? "h2" : "h1", null, title), body.map(b => typeof b === "string" ? h("p", null, b) : b));
 const skeleton = () => h("div", { class: "skel", role: "status" }, h("span", { class: "sr" }, "Yükleniyor"), Array.from({ length: 7 }, () => h("i")));
 const toHome = () => h("p", null, h("a", { href: "#bugun" }, "Bugünün raporuna dön"), " ya da ", h("a", { href: "#arsiv" }, "arşivden bir gün seçin"), ".");
 const notFound = msg => { title("Bulunamadı"); return state("Bulunamadı", msg, toHome()); };
-const failed = retry => state("Veriye ulaşılamadı", "Bağlantı yanıt vermedi. İnternet bağlantınızı kontrol edip yeniden deneyin.", h("button", { type: "button", onclick: retry }, "Yeniden dene"));
+const failed = retry => state("Veriye ulaşılamadı", "Bağlantı yanıt vermedi. İnternet bağlantınızı kontrol edip yeniden deneyin.", h("button", { type: "button", class: "text", onclick: retry }, "Yeniden dene"));
 const slowNote = () => h("div", null, h("p", { class: "notice", role: "status" }, "Veri beklenenden uzun sürede geliyor. Geldiğinde bu sayfa kendiliğinden dolar."), skeleton());
 const title = t => { document.title = t ? `${t} · Finans Haber Radarı` : "Finans Haber Radarı"; };
 
@@ -434,7 +386,7 @@ function subscribe(name) {
       if (s.cached) arm(); else { calm(); w.tries = 0; }
       w.cached = s.cached;
       const now = JSON.stringify(s.data);
-      if (w.seen !== undefined && w.seen !== now && name !== "status") docs.clear();   // yeni yazım: ayrıntılar da değişmiş olabilir
+      if (w.seen !== undefined && w.seen !== now && name !== "status" && name !== "field") docs.clear();   // yeni yazım: ayrıntılar da değişmiş olabilir
       w.seen = now;
       if (s.exists) { w.data = obj(s.data); w.missing = false; }
       else if (!s.cached) { w.data = null; w.missing = true; }   // önbellekteki "yok" kesin sayılmaz
@@ -491,141 +443,378 @@ function bind(region, path, draw, missing) {
   return () => load(true);
 }
 
-/* ================================================================ veri yaşı satırı */
+/* ================================================================ verinin yaşı: her sayfada, adın altında */
 function drawAge() {
   const box = $("age"), line = $("age-line"), w = W.live;
   let stale = true, kids;
   if (phase === "opening") { stale = false; kids = [openSlow ? "Veri deposu henüz yanıt vermedi, bekleniyor." : "Son güncelleme denetleniyor…"]; }
-  else if (phase === "none") kids = [h("b", null, "Son güncelleme bilinmiyor."), " Veri bu görünümde açılamadı."];
+  else if (phase === "none") kids = [h("b", null, "Son güncelleme bilinmiyor.")];
   else if (w.data) {
     const at = parse(w.data.updatedAt), old = !at || Date.now() - at > STALE_MS;
-    const link = w.dead ? " Canlı bağlantı kesildi; bu sayfa şu an kendiliğinden yenilenmiyor." : w.slow ? " Depoya ulaşılamıyor; kayıtlı bir kopya gösteriliyor." : "";
+    const link = w.dead ? " Canlı bağlantı kesildi." : w.slow ? " Depoya ulaşılamıyor; kayıtlı bir kopya gösteriliyor." : "";
     stale = old || !!link;
-    kids = !at ? [h("b", null, "Son güncelleme zamanı bilinmiyor."), " Veriler eski olabilir."]
-      : [old && h("b", null, "Veriler güncel değil."), h("span", null, "Son güncelleme: ", h("b", null, zaman(w.data.updatedAt)), " (", goreli(w.data.updatedAt), ")"), old && h("span", null, "Yeni haber toplanmamış olabilir.")];
-    if (link) kids.push(h("span", null, link));
+    kids = !at ? [h("b", null, "Son güncelleme zamanı bilinmiyor.")]
+      : [old && h("b", null, "Veriler güncel değil. "), "Son güncelleme ", zaman(w.data.updatedAt), ", ", goreli(w.data.updatedAt)];
+    if (link) kids.push(link);
   }
-  else if (w.missing) { stale = false; kids = ["Son güncelleme: henüz veri yazılmadı."]; }
+  else if (w.missing) { stale = false; kids = ["Henüz veri yazılmadı."]; }
   else if (w.dead || w.slow) kids = [h("b", null, "Son güncelleme bilinmiyor."), " Veri deposuna ulaşılamıyor."];
   else { stale = false; kids = ["Son güncelleme denetleniyor…"]; }
   box.classList.toggle("stale", stale);
   line.replaceChildren(...kids.filter(Boolean));
 }
 
+/* ================================================================ sahne (three.js)
+   Kadran 24 saattir: öğlen arkada, gece yarısı önde. Her çizgi bir olay; boyu etki puanı, yönü son haberin saati,
+   merkeze yakınlığı da puan sırası. Tek bir çizici bütün ziyaret boyunca yeniden kullanılır. */
+let three;                                 // kitaplık yalnızca açılış sayfası görününce iner
+const loadThree = () => three ??= new Promise((ok, no) => {
+  const add = (src, fail) => { const s = document.createElement("script"); s.src = src; s.onload = () => window.THREE ? ok(window.THREE) : fail(); s.onerror = fail; document.head.append(s); };
+  add("three.min.js", () => add("https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js", no));
+});
+
+function makeScene(T) {
+  const canvas = document.createElement("canvas");
+  canvas.setAttribute("aria-hidden", "true");
+  const gl = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  const world = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, 1, 200);
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const R = 10, TAU = Math.PI * 2;
+  const u = { uSweep: { value: 0 }, uWake: { value: 0 }, uFew: { value: 0 }, uGrow: { value: 0 }, uWide: { value: .05 }, uPick: { value: -1 },
+    uInk: { value: new T.Color() }, uBg: { value: new T.Color() }, uAccent: { value: new T.Color() } };
+  const needleMat = new T.ShaderMaterial({ uniforms: u, vertexShader: `
+    attribute vec4 aAt; attribute vec2 aIs;              // x, z, boy, açı | rapora girdi mi, sıra
+    uniform float uSweep, uWake, uFew, uGrow, uWide, uPick; varying float vInk, vKeep, vUp;
+    void main() {
+      float keep = aIs.x, behind = mod(uSweep - aAt.w, 6.2831853);
+      float wake = uWake * exp(-behind * 2.6);
+      float grow = smoothstep(0., 1., uGrow * 2.2 - aAt.w / 6.2831853 * 1.2);
+      float tall = max(aAt.z * grow * (1. + wake * .14) * mix(1. - uFew, 1. + uFew * .12, keep), .03);
+      float on = 1. - step(.5, abs(uPick - aIs.y));
+      vec3 p = position; p.xz *= uWide * (1. + keep * .5 + on * 1.4); p.y *= tall;
+      vKeep = max(keep, on); vInk = mix(.62 + wake * .38, 1., keep) * mix(1., .45, uFew * (1. - keep)); vUp = position.y;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(p + vec3(aAt.x, 0., aAt.y), 1.);
+    }`, fragmentShader: `
+    uniform vec3 uInk, uBg, uAccent; varying float vInk, vKeep, vUp;
+    void main() { gl_FragColor = vec4(mix(uBg, mix(uInk, uAccent, step(.5, vKeep)), vInk * mix(.35, 1., vUp)), 1.); }` });
+  const box = new T.BoxGeometry(1, 1, 1); box.translate(0, .5, 0);
+  const lineMat = o => new T.LineBasicMaterial({ transparent: true, opacity: o });
+  const ringMat = lineMat(.22), sweepMat = lineMat(.55);
+  const at = (a, r, y = 0) => new T.Vector3(Math.sin(a) * r, y, -Math.cos(a) * r);
+  const angle = min => (min / 1440 - .5) * TAU;          // dakika -> açı; 12:00 arkada
+  const ring = [], marks = [];
+  for (let i = 0; i <= 180; i++) ring.push(at(i / 180 * TAU, R + .6));
+  for (let i = 0; i < 24; i++) marks.push(at(i / 24 * TAU, R + .6), at(i / 24 * TAU, R + (i % 6 ? .85 : 1.2)));
+  world.add(new T.Line(new T.BufferGeometry().setFromPoints(ring), ringMat), new T.LineSegments(new T.BufferGeometry().setFromPoints(marks), ringMat));
+  const arm = new T.Line(new T.BufferGeometry().setFromPoints([at(0, 0), at(0, R + .6)]), sweepMat);
+  world.add(arm);
+
+  let mesh, pts = [], tags = [], dirty = true, stage, running = false, raf = 0, born = 0, few = 0, fewTo = 0, W0 = 0, H0 = 0;
+  const look = { x: 0, y: 0, tx: 0, ty: 0 }, pointer = { x: 0, y: 0, on: false };
+  const rnd = i => { const s = Math.sin(i * 127.1) * 43758.5453; return s - Math.floor(s); };
+
+  function paint() {                       // renkler CSS'ten gelir, tema değişince yeniden okunur
+    const read = (name, to) => { const e = document.createElement("i"); e.style.color = `var(${name})`; document.body.append(e); to.set(getComputedStyle(e).color); e.remove(); };
+    read("--ink", u.uInk.value); read("--bg", u.uBg.value); read("--accent", u.uAccent.value);
+    ringMat.color.copy(u.uInk.value); sweepMat.color.copy(u.uAccent.value);
+  }
+  function setData(rows, keep) {
+    const max = Math.max(1, ...rows.map(r => r.score)), min = Math.min(max - 1, ...rows.map(r => r.score));
+    const order = [...rows].sort((a, b) => b.score - a.score), rank = new Map(order.map((r, i) => [r.id, (i + .5) / order.length]));
+    pts = rows.map((r, i) => {
+      const s = (r.score - min) / (max - min), a = angle(r.at + (rnd(r.id) - .5) * 14);
+      const p = at(a, .9 + 8.8 * Math.sqrt(rank.get(r.id)) + (rnd(r.id + 7) - .5) * .6);
+      return { ...r, a: (a + TAU) % TAU, x: p.x, z: p.z, tall: .15 + 5 * s ** 1.3, keep: keep.has(r.id), i };
+    });
+    if (mesh) { world.remove(mesh); mesh.dispose(); mesh.geometry.dispose(); }
+    const g = box.clone();
+    g.setAttribute("aAt", new T.InstancedBufferAttribute(new Float32Array(pts.flatMap(p => [p.x, p.z, p.tall, p.a])), 4));
+    g.setAttribute("aIs", new T.InstancedBufferAttribute(new Float32Array(pts.flatMap(p => [p.keep ? 1 : 0, p.i])), 2));
+    mesh = new T.InstancedMesh(g, needleMat, pts.length); mesh.frustumCulled = false; world.add(mesh);
+    u.uPick.value = -1;
+    drawTags();
+  }
+  /* Etiketler HTML'dir: saatler, en yüksek birkaç olay (önce hepsinden, kaydırınca rapordan) ve imlecin altındaki. */
+  function drawTags() {
+    if (!stage) return;
+    const apart = list => { const out = []; for (const p of list) if (out.length < 3 && out.every(q => Math.hypot(p.x - q.x, p.z - q.z) > 1.6)) out.push(p); return out; };
+    const top = [...pts].sort((a, b) => b.score - a.score);
+    tags = [0, 6, 12, 18].map(hh => ({ el: h("span", { class: "tag hour" }, `${String(hh).padStart(2, "0")}:00`), v: at(angle(hh * 60), R + 2) }));
+    for (const [late, list] of [[false, apart(top)], [true, apart(top.filter(p => p.keep))]])
+      for (const p of list) { const line = h("span"); tags.push({ el: h("span", { class: "tag name" }, line, h("b", null, puan(p.score)), str(p.title)), line, p, late }); }
+    tags.push({ el: h("span", { class: "tag name pick", hidden: true }), pick: true });
+    stage.querySelector(".tags").replaceChildren(...tags.map(t => t.el));
+    dirty = true;
+  }
+  const v = new T.Vector3();
+  const project = (x, y, z) => { v.set(x, y, z).project(cam); return [(v.x + 1) / 2 * W0, (1 - v.y) / 2 * H0]; };
+  const tip = (p, f = few) => p.tall * (p.keep ? 1 + f * .12 : 1 - f);
+  /* Ad etiketi çizginin ucundan yukarı çekilir; öbür etiketlere ve yüksek çizgilere değmeyen ilk yükseklik seçilir. */
+  function layout() {
+    dirty = false;
+    for (const late of [false, true]) {
+      camera(+late);                       // her durumun yerleşimi kendi kamera açısıyla ölçülür
+      const used = tags.filter(t => t.v).map(t => { const [x, y] = project(t.v.x, 0, t.v.z); return [x - 14, x + 34, y - 12, y + 12]; }), ups = pts.filter(p => !late || p.keep).map(p => [...project(p.x, tip(p, +late), p.z), project(p.x, 0, p.z)[1]]);
+      for (const t of tags) {
+        if (!t.p || t.late !== late) continue;
+        const [x, y] = project(t.p.x, tip(t.p, +late), t.p.z), w = t.el.offsetWidth, hh = t.el.offsetHeight;
+        t.lift = 0;
+        for (const left of [0, w]) for (let up = 24; up <= 190 && !t.lift; up += 14) {
+          const x0 = x - left, y1 = y - up, y0 = y1 - hh;
+          if (x0 < 16 || x0 + w > W0 - 16 || y0 < (late ? 24 : W0 > 640 ? 96 : 128)) continue;
+          if (used.some(q => (x0 < q[1] + 16 && x0 + w > q[0] - 16 && y0 < q[3] + 8 && y1 > q[2] - 8) || (x > q[0] - 8 && x < q[1] + 8 && y > q[2] && y0 < q[3]))) continue;
+          if (ups.some(q => q[0] > x0 - 4 && q[0] < x0 + w + 4 && q[1] < y1 + 4 && q[2] > y0)) continue;
+          t.lift = up; t.left = left; used.push([x0, x0 + w, y0, y1], [x, x, y1, y]);
+        }
+        t.line.style.height = `${hh + t.lift}px`; t.line.style.bottom = `${-t.lift}px`; t.line.style.left = t.left ? "100%" : "0"; t.h = hh;
+      }
+    }
+    camera(few);
+  }
+  function place() {
+    if (dirty) layout();
+    for (const t of tags) {
+      if (t.v) {
+        const [x, y] = project(t.v.x, 0, t.v.z);
+        t.el.style.opacity = y < (few > .3 ? 16 : W0 > 640 ? 90 : 140) || x < 24 || x > W0 - 24 ? 0 : 1;
+        t.el.style.transform = `translate(${x}px,${y}px)`; continue;
+      }
+      if (t.pick) {
+        const p = pts[u.uPick.value]; t.el.hidden = !p; if (!p) continue;
+        if (t.id !== p.id) { t.id = p.id; t.el.replaceChildren(h("b", null, puan(p.score)), str(p.title)); }
+        const [x, y] = project(p.x, tip(p), p.z);
+        t.el.style.transform = `translate(${x > W0 - 280 ? x - 270 : x}px,${y}px)`; continue;
+      }
+      const [x, y] = project(t.p.x, tip(t.p), t.p.z), on = t.lift && t.late === few > .5 && u.uGrow.value > .8 && u.uPick.value < 0;
+      t.el.style.opacity = on ? 1 : 0;
+      t.el.style.transform = `translate(${x - (t.left || 0)}px,${y - t.lift - t.h}px)`;
+    }
+  }
+  function nearest(px, py, reach) {
+    let best = -1, d = reach;
+    for (const p of pts) {
+      if (few > .5 && !p.keep) continue;
+      const [x0, y0] = project(p.x, 0, p.z), [x1, y1] = project(p.x, tip(p), p.z);
+      const k = Math.min(1, Math.max(0, ((px - x0) * (x1 - x0) + (py - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2 || 1)));
+      const q = Math.hypot(px - x0 - k * (x1 - x0), py - y0 - k * (y1 - y0)) - p.score * .03;   // yakınsa yüksek olan
+      if (q < d) { d = q; best = p.i; }
+    }
+    return best;
+  }
+  function camera(few) {
+    const tall = H0 > W0, up = (tall ? .84 : .44) + few * .36 + look.y * .05, side = look.x * .12 - .12;
+    const far = (tall ? 47 * H0 / W0 : Math.max(38, 64 * H0 / W0));
+    cam.aspect = W0 / H0;
+    cam.position.set(Math.sin(side) * Math.cos(up) * far, Math.sin(up) * far, Math.cos(side) * Math.cos(up) * far);
+    cam.lookAt(0, 0, 0);
+    cam.setViewOffset(W0, H0, tall ? 0 : -W0 * .05, H0 * (tall ? .055 + few * .03 : .01 + few * .04), W0, H0);   // sözlere yer aç
+    cam.updateMatrixWorld();
+    const perUnit = H0 / (2 * Math.tan(cam.fov * Math.PI / 360) * far);
+    u.uWide.value = Math.max(.045, 1.3 / perUnit);
+  }
+  function size() {
+    if (!stage) return;
+    W0 = stage.clientWidth; H0 = stage.clientHeight; dirty = true;
+    gl.setPixelRatio(Math.min(2, devicePixelRatio)); gl.setSize(W0, H0, false);
+    kick();
+  }
+  function frame(now) {
+    if (!stage || !mesh || !W0) return;
+    const still = calm.matches, t = (now - born) / 1000;
+    few += still ? fewTo - few : (fewTo - few) * .14;
+    if (Math.abs(fewTo - few) < .001) few = fewTo;
+    look.x += (look.tx - look.x) * .05; look.y += (look.ty - look.y) * .05;
+    u.uGrow.value = still ? 1 : Math.min(1, t / 2.2);
+    u.uWake.value = still ? 0 : 1 - few;
+    u.uSweep.value = still ? angle(720) : (t * .22) % TAU;
+    arm.rotation.y = -u.uSweep.value; sweepMat.opacity = still ? 0 : .6 * (1 - few);
+    u.uFew.value = few;
+    camera(few);
+    if (pointer.moved) { pointer.moved = false; u.uPick.value = pointer.on ? nearest(pointer.x, pointer.y, 16) : -1; stage.style.cursor = u.uPick.value >= 0 ? "pointer" : ""; }
+    gl.render(world, cam); place();
+    stage.classList.add("ready");
+  }
+  const loop = now => { raf = requestAnimationFrame(loop); frame(now); };
+  const kick = () => { if (!running) frame(performance.now()); };
+  const seen = new IntersectionObserver(e => run(e.at(-1).isIntersecting));
+  function run(on) {
+    on &&= !document.hidden && !!stage && !calm.matches;      // hareket istenmiyorsa yalnızca bir şey değişince çizilir
+    if (on === running) return;
+    running = on; cancelAnimationFrame(raf);
+    if (on) raf = requestAnimationFrame(loop);
+  }
+  const resized = new ResizeObserver(size);
+  document.addEventListener("visibilitychange", () => run(!!stage && stage.getBoundingClientRect().bottom > 0));
+  const repaint = () => { paint(); kick(); };
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", repaint);
+  new MutationObserver(repaint).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  return {
+    attach(el) {
+      this.detach(); stage = el; born = performance.now(); few = fewTo = 0;
+      el.prepend(canvas); paint(); drawTags();
+      el.addEventListener("pointermove", e => {
+        const r = el.getBoundingClientRect(); pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top;
+        pointer.on = !e.target.closest("a"); pointer.moved = true; kick();
+        if (e.pointerType === "mouse" && !calm.matches) { look.tx = pointer.x / W0 * 2 - 1; look.ty = pointer.y / H0 * 2 - 1; }
+      });
+      el.addEventListener("pointerleave", () => { pointer.on = false; pointer.moved = true; look.tx = look.ty = 0; kick(); });
+      el.addEventListener("click", e => {
+        if (e.target.closest("a")) return;
+        const r = el.getBoundingClientRect(), hit = nearest(e.clientX - r.left, e.clientY - r.top, 20), p = pts[hit];
+        if (!p) return;
+        if (matchMedia("(hover: hover)").matches || u.uPick.value === hit) go(`olay-${p.id}`); else { u.uPick.value = hit; kick(); }   // dokunmatikte önce adı göster
+      });
+      resized.observe(el); seen.observe(el); size();
+    },
+    detach() { if (!stage) return; run(false); resized.disconnect(); seen.disconnect(); stage = null; canvas.remove(); u.uPick.value = -1; },
+    setData(rows, keep) { setData(rows, keep); kick(); }, few(x) { fewTo = x; kick(); },
+  };
+}
+let scene = null;
+
 /* ================================================================ görünümler */
-function reportView(r) {
-  const items = arr(r.items), used = Object.keys(SIGNALS).filter(k => items.some(i => num(obj(obj(i.score_breakdown)[k]).katki) > 0));
-  const end = saat(obj(r.window).end);
-  return h("article", null,
-    h("header", { class: "head" },
-      h("h1", null, uzunTarih(r.date)),
-      h("p", { class: "muted" }, end ? `Saat ${end} itibarıyla son 24 saatin ${items.length} olayı.` : `${items.length} olay.`,
-        !obj(r.generator).llm && " Bu rapor Claude olmadan, kaynak başlıklarıyla hazırlandı."),
-      used.length > 0 && h("ul", { class: "legend", "aria-label": "Puan şeridindeki sinyaller" }, used.map(k => h("li", null, swatch(k), SIGNALS[k])))),
-    str(r.summary) && h("section", { class: "digest" }, h("h2", null, "Günün özeti"), h("p", null, str(r.summary))),
-    h("ol", null, items.map(it => {
-      const src = arr(it.sources);
-      return h("li", { class: "item", "data-rank": num(it.rank) },
-        scoreBar(it.score, it.score_breakdown),
-        h("div", null,
-          h("h3", null, eventLink(arr(it.event_ids)[0], it.title)),
-          str(it.summary) && h("p", null, str(it.summary)),
-          str(it.why) && h("p", { class: "why" }, h("strong", null, "Neden önemli?"), " ", str(it.why)),
-          chips(it.tickers),
+function reportItems(r) {
+  return h("ol", null, arr(r.items).map(it => {
+    const src = arr(it.sources);
+    return h("li", { class: "item", "data-rank": num(it.rank) }, score(it.score),
+      h("div", null,
+        h("h3", null, eventLink(arr(it.event_ids)[0], it.title)),
+        str(it.summary) && h("p", null, str(it.summary)),
+        str(it.why) && h("p", { class: "why" }, str(it.why)),
+        h("div", { class: "meta" }, chips(it.tickers),
           src.length > 0 && h("details", null, h("summary", null, `${src.length} haber, ${num(it.n_sources)} kaynak`),
-            h("ul", null, src.map(a => h("li", null, articleLink(a), " ", zaman(a.published_at)))))));
-    })));
+            h("ul", null, src.map(a => h("li", null, articleLink(a), " ", zaman(a.published_at))))))));
+  }));
+}
+function reportView(r, level, extra) {
+  const end = saat(obj(r.window).end), n = arr(r.items).length;
+  return h("article", { class: "pair" },
+    h("header", { class: "lead" }, h(level, null, uzunTarih(r.date)),
+      h("p", { class: "muted" }, end ? `Saat ${end} itibarıyla son 24 saatin ${n} başlığı.` : `${n} başlık.`,
+        !obj(r.generator).llm && " Bu rapor Claude olmadan, kaynak başlıklarıyla hazırlandı."),
+      str(r.summary) && h("p", { class: "digest" }, str(r.summary)), extra),
+    reportItems(r));
 }
 
 function liveList() {
   const w = W.live, wait = pending("live");
-  const head = h("h2", null, "Şu an öne çıkanlar");
-  if (wait) return h("div", { class: "live" }, head, w.dead ? h("p", { class: "small" }, "Canlı listeye ulaşılamadı.") : wait);
+  if (wait) return w.dead ? h("p", { class: "muted" }, "Canlı listeye ulaşılamadı.") : wait;
   const events = arr(obj(w.data).events).slice().sort((a, b) => num(b.score) - num(a.score));
-  return h("div", { class: "live" }, head,
-    w.data && h("p", { class: "small" }, "Puana göre sıralı, ", zaman(w.data.updatedAt) || "bilinmeyen bir saat", " itibarıyla."),
-    events.length ? h("ol", null, events.map(e => {
+  return h("div", { class: "pair live" },
+    h("header", { class: "lead" }, h("h2", null, "Şu an öne çıkanlar"),
+      h("p", { class: "muted" }, "Son 6 saatte haber alan olaylar, etki puanına göre. ", zaman(obj(w.data).updatedAt), " itibarıyla.")),
+    events.length ? h("ol", { class: "list" }, events.map(e => {
       const tk = arr(e.tickers).filter(isTicker).slice(0, 3), last = goreli(e.last_seen);
-      return h("li", null, h("a", { href: isId(e.id) ? `#olay-${e.id}` : null },
-        h("b", null, puan(e.score)), h("span", { class: "t" }, str(e.title)),
-        h("span", { class: "m" }, tk.length > 0 && [h("span", null, tk.join(" ")), ", "], `${num(e.n_sources)} kaynak`, last && [", ", last])));
-    })) : h("p", { class: "muted" }, "Bu aralıkta öne çıkan olay yok. Toplayıcının çalıştığını ", h("a", { href: "#durum" }, "kaynak durumundan"), " kontrol edin."));
+      return h("li", null, score(e.score), h("div", null, h("div", { class: "t" }, eventLink(e.id, e.title)),
+        h("p", null, tk.length > 0 && `${tk.join(", ")}, `, `${num(e.n_sources)} kaynak`, last && [", ", last])));
+    })) : h("p", { class: "muted" }, "Bu aralıkta öne çıkan olay yok. Toplayıcının çalıştığını ", h("a", { href: "#durum" }, "kaynaklar sayfasından"), " kontrol edin."));
 }
 
 const reportDays = () => arr(obj(W.index.data).reports).filter(r => isDay(str(r.date))).sort((a, b) => a.date < b.date ? 1 : -1);
 
+/* Sahnenin satırları: radar/field sütunları; o belge yoksa canlı listedeki olaylar. */
+function fieldRows() {
+  const f = obj(W.field.data), n = Math.min(arr(f.id).length, arr(f.score).length, arr(f.at).length);
+  const rows = n ? Array.from({ length: n }, (_, i) => ({ id: f.id[i], score: num(f.score[i]), at: num(f.at[i]), title: str(arr(f.title)[i]) }))
+    : arr(obj(W.live.data).events).map(e => { const p = parse(e.last_seen) && ist(parse(e.last_seen)); return { id: e.id, score: num(e.score), at: p ? +p.hour * 60 + +p.minute : 0, title: str(e.title) }; });
+  return rows.filter(r => isId(r.id)).map(r => ({ ...r, id: +r.id, score: Math.min(100, Math.max(0, r.score)), at: Math.min(1439, Math.max(0, r.at)) }));
+}
+
 function viewHome() {
   title("");
-  const rep = h("div"), side = h("aside", { class: "side", id: "live-side" }), split = h("div", { class: "split" }, rep, side), el = h("div");
-  let shown, reload;
+  const mine = current;
+  const many = h("span", null, "Dünden bugüne bütün olaylar."), left = h("span", null, "Geriye önemlileri kalıyor.");
+  const stage = h("div", { class: "stage" }, h("div", { class: "tags", "aria-hidden": "true" }),
+    h("div", { class: "words" }, h("h1", null, many, " ", left),
+      h("p", null, h("span", { class: "how" }, "Her çizgi bir olay: boyu etki puanı, yönü saati. Aynı olayı anlatan haberler tek çizgide birleşir.", h("br")),
+        h("a", { class: "text", href: "#bugun" }, "Bugünü oku"))));
+  const hero = h("section", { class: "hero" }, stage);
+  const rep = h("div"), side = h("div", { hidden: true });
+  const tab = (name, on) => h("button", { type: "button", "aria-pressed": String(on), onclick: () => pickTab(name) }, name === "live" ? "Şu an öne çıkanlar" : "Günün raporu");
+  const tabs = { report: tab("report", true), live: tab("live", false) };
+  const pickTab = name => { rep.hidden = name !== "report"; side.hidden = name !== "live"; for (const k in tabs) tabs[k].setAttribute("aria-pressed", String(k === name)); };
+  const today = h("section", { class: "today", id: "today" }, h("div", { class: "tabs", role: "group", "aria-label": "Ne gösterilsin" }, tabs.report, tabs.live), rep, side);
+  const el = h("div");
+  let shown, reload, keep = new Set(), sceneKey;
+
+  const drawScene = () => {
+    const rows = fieldRows();
+    if (rows.length) many.textContent = `Dünden bugüne ${num(obj(W.field.data).total) || rows.length} olay.`;
+    const day = reportDays()[0];
+    if (day) left.textContent = day.date === bugun() ? `Geriye ${num(day.count)} başlık kalıyor.` : `Son raporda ${num(day.count)} başlık.`;
+    const key = JSON.stringify([rows, [...keep]]);
+    if (!rows.length || !scene || key === sceneKey) return;
+    sceneKey = key; scene.setData(rows, keep); mine.scroll();
+  };
   const drawReport = () => {
     const wait = pending("index");
     if (wait) { shown = null; rep.replaceChildren(wait); return; }
     const day = reportDays()[0]?.date;
-    if (!day) { shown = null; rep.replaceChildren(state("Henüz rapor yok", "İlk günlük rapor hazırlandığında burada görünür. O zamana kadar canlı liste son saatlerin öne çıkan olaylarını gösterir.")); return; }
+    if (!day) { shown = null; rep.replaceChildren(state("Henüz rapor yok", "İlk günlük rapor hazırlandığında burada görünür. O zamana kadar “Şu an öne çıkanlar” son saatlerin olaylarını gösterir.")); return; }
     if (day === shown) return reload();
     shown = day;
-    reload = bind(rep, `reports/${day}`, r => h("div", null,
-      day !== bugun() && h("p", { class: "notice" }, "Bugünün raporu henüz yok. Aşağıda en son hazırlanan rapor var."),
-      h("button", { type: "button", class: "quiet jump", style: "margin:0 0 1.25rem", onclick: () => side.scrollIntoView() }, "Şu an öne çıkanlara git"),
-      reportView(r)), () => state("Son rapor okunamadı", `${uzunTarih(day)} raporu listede var ama içeriği bulunamadı.`));
+    reload = bind(rep, `reports/${day}`, r => {
+      keep = new Set(arr(r.items).flatMap(i => arr(i.event_ids)).filter(isId).map(Number)); drawScene();
+      return h("div", null, day !== bugun() && h("p", { class: "notice" }, "Bugünün raporu henüz yok. Bu, en son hazırlanan rapor."), reportView(r, "h2"));
+    }, () => state("Son rapor okunamadı", `${uzunTarih(day)} raporu listede var ama içeriği bulunamadı.`));
   };
   const frame = () => {
-    const empty = W.live.missing && W.index.missing;
-    const want = empty ? "empty" : "split";
+    const want = W.live.missing && W.index.missing ? "empty" : "full";
     if (el.dataset.is === want) return;
     el.dataset.is = want;
-    el.replaceChildren(empty ? state("Henüz veri yok", "Toplayıcı ilk haberleri yazdığında bu sayfa kendiliğinden dolar.", h("p", null, "Kurulumu yeni yaptıysanız ilk yazımı bekleyin; sonra ", h("a", { href: "#durum" }, "kaynak durumuna"), " bakabilirsiniz.")) : split);
+    document.body.classList.toggle("home", want === "full");
+    el.replaceChildren(...(want === "empty" ? [state("Henüz veri yok", "Toplayıcı ilk haberleri yazdığında bu sayfa kendiliğinden dolar.", h("p", null, "Kurulumu yeni yaptıysanız ilk yazımı bekleyin; sonra ", h("a", { href: "#durum" }, "kaynaklar sayfasına"), " bakabilirsiniz."))] : [hero, today]));
   };
   const drawLive = () => {
     const focus = side.contains(document.activeElement) && document.activeElement.getAttribute("href");
     side.replaceChildren(liveList());
     if (focus) [...side.querySelectorAll("a")].find(a => a.getAttribute("href") === focus)?.focus({ preventScroll: true });
-    fitSide();
   };
-  current.on = { index() { frame(); drawReport(); }, live() { frame(); drawLive(); if (shown) reload(); } };
-  frame(); drawReport(); drawLive();
+  mine.scroll = () => {
+    const r = hero.getBoundingClientRect(), x = Math.min(1, Math.max(0, -r.top / ((r.height - innerHeight) * .7 || 1)));
+    hero.classList.toggle("few", x > .45); scene?.few(x * x * (3 - 2 * x));
+  };
+  mine.leave = () => { document.body.classList.remove("home"); scene?.detach(); };
+  mine.on = { index() { frame(); drawReport(); drawScene(); }, live() { frame(); drawLive(); if (shown) reload(); drawScene(); }, field: drawScene };
+  mine.today = today;
+  loadThree().then(T => { if (mine !== current) return; scene ??= makeScene(T); scene.attach(stage); drawScene(); })
+    .catch(() => { if (mine === current) hero.classList.add("flat"); });      // WebGL ya da kitaplık yok: söz ve rapor yeter
+  frame(); drawReport(); drawLive(); drawScene();
   return el;
 }
 
 /* Tarih alanı bir kez kurulur; yeni veri yalnızca listeyi değiştirir, yazılan tarihi bozmaz. */
-function archiveNav(selected, level) {
-  const list = h("div"), input = h("input", { type: "date", id: "day-pick", required: true, value: selected });
+function viewArchive() {
+  title("Arşiv");
+  const list = h("div"), input = h("input", { type: "date", id: "day-pick", required: true });
   const form = h("form", { class: "pick", onsubmit: e => { e.preventDefault(); if (isDay(input.value)) go(`rapor-${input.value}`); } },
-    h("label", { for: "day-pick" }, "Tarih seçin"), h("div", null, input, h("button", { type: "submit" }, "Raporu aç")));
-  const el = h("nav", { "aria-label": "Rapor arşivi" }, h(level, null, "Arşiv"), form, list);
+    h("label", { for: "day-pick" }, "Tarih seçin"), h("div", null, input, h("button", { type: "submit", class: "text" }, "Raporu aç")));
   const draw = () => {
     const wait = pending("index");
     form.hidden = !!wait || !reportDays().length;
     if (wait) return list.replaceChildren(wait);
     const days = reportDays();
-    list.replaceChildren(days.length ? h("ul", { class: "days" }, days.map(r => h("li", null,
-      h("a", { href: `#rapor-${r.date}`, "aria-current": r.date === selected && "page" }, uzunTarih(r.date)), h("span", null, `${num(r.count)} olay`))))
-      : h("p", { class: "muted", style: "margin-top:.75rem" }, "Henüz kayıtlı rapor yok. İlk rapor hazırlandığında burada listelenir."));
+    list.replaceChildren(days.length ? h("ul", { class: "days" }, days.map(r => h("li", null, h("a", { href: `#rapor-${r.date}` }, uzunTarih(r.date)), h("span", null, `${num(r.count)} başlık`))))
+      : h("p", { class: "muted", style: "margin-top:1rem" }, "Henüz kayıtlı rapor yok. İlk rapor hazırlandığında burada listelenir."));
     settle();
   };
+  current.on = { index: draw };
   draw();
-  return { el, draw };
-}
-
-function viewArchive() {
-  title("Arşiv");
-  const nav = archiveNav(null, "h1");
-  current.on = { index: nav.draw };
-  return h("div", { class: "narrow" }, nav.el);
+  return h("div", { class: "narrow" }, h("h1", null, "Arşiv"), form, list);
 }
 
 function viewReport(day) {
   title(`${uzunTarih(day)} raporu`);
-  const nav = archiveNav(day, "h2"), rep = h("div");
-  const reload = bind(rep, `reports/${day}`, reportView, () => state("Rapor yok", `${uzunTarih(day)} için kayıtlı rapor yok. Listeden başka bir gün seçin.`));
-  current.on = { index() { nav.draw(); reload(); fitSide(); } };
-  return h("div", { class: "split" }, rep, h("aside", { class: "side" }, nav.el));
+  const rep = h("div"), other = () => h("a", { class: "text", href: "#arsiv" }, "Başka bir gün seç");
+  const reload = bind(rep, `reports/${day}`, r => reportView(r, "h1", other()), () => state("Rapor yok", `${uzunTarih(day)} için kayıtlı rapor yok.`, h("p", null, other())));
+  current.on = { index: reload };
+  return rep;
 }
 
 function viewEvent(id) {
   title("Olay");
-  const el = h("div", { class: "narrow" });
+  const el = h("div", { class: "narrow event" });
   const reload = bind(el, `events/${id}`, ev => {
     if (isId(ev.m) && str(ev.m) !== id) {   // başka bir olayla birleşti
       queueMicrotask(() => location.replace(`#olay-${ev.m}`));
@@ -634,18 +823,17 @@ function viewEvent(id) {
     title(str(ev.title));
     const b = obj(ev.breakdown), rows = Object.entries(SIGNALS).filter(([k]) => b[k]);
     return h("article", null,
-      h("header", { class: "event-head" }, scoreBar(ev.score, b), h("div", null,
-        h("h1", null, str(ev.title)),
+      h("header", null, score(ev.score), h("h1", null, str(ev.title)),
         h("p", { class: "muted" }, `${num(ev.n_sources)} kaynak, ${num(ev.n_articles)} haber. İlk haber `, zaman(ev.first_seen), ", son haber ", zaman(ev.last_seen), "."),
-        chips(ev.tickers))),
-      rows.length > 0 && h("section", null, h("h2", null, "Neden üst sırada?"),
-        h("table", { class: "breakdown" },
-          h("thead", null, h("tr", null, h("th", { scope: "col" }, "Sinyal"), h("th", { scope: "col" }, "Ne oldu"), h("th", { scope: "col", class: "num" }, "Katkı"))),
-          h("tbody", null, rows.map(([k, label]) => h("tr", null, h("th", { scope: "row" }, swatch(k), label), h("td", null, sinyalAciklama(k, obj(b[k]))), h("td", { class: "num" }, ondalik(num(obj(b[k]).katki)))))),
-          h("tfoot", null, h("tr", null, h("th", { scope: "row", colspan: 2 }, "Toplam etki puanı"), h("td", { class: "num" }, ondalik(num(ev.score)))))),
-        h("p", { class: "small", style: "margin-top:.75rem" }, "Her sinyal 0 ile 1 arasında ölçülür, ağırlığıyla çarpılıp toplanır. Verisi alınamayan sinyal hesaba katılmaz.")),
-      h("section", null, h("h2", null, "Kaynaklar ve zaman çizelgesi"),
-        h("ol", { class: "timeline" }, arr(ev.articles).map(a => h("li", null, zaman(a.published_at) || h("time", null, "Saat yok"),
+        chips(ev.tickers)),
+      rows.length > 0 && h("section", null, h("h2", null, "Neden bu puan?"),
+        h("ul", { class: "parts" }, rows.map(([k, label]) => {
+          const katki = Math.min(100, Math.max(0, num(obj(b[k]).katki))), line = h("i", { "aria-hidden": "true" });
+          line.style.width = `${katki}%`;
+          return h("li", null, h("span", null, label), h("span", { class: "muted" }, sinyalAciklama(k, obj(b[k]))), h("span", null, ondalik(katki)), line);
+        }), h("li", { class: "sum" }, h("span", null, "Etki puanı"), h("span", { class: "muted" }), h("span", null, ondalik(num(ev.score)))))),
+      h("section", null, h("h2", null, "Kim, ne zaman yazdı?"),
+        h("ol", { class: "times" }, arr(ev.articles).map(a => h("li", null, zaman(a.published_at) || h("time", null, "Saat yok"),
           h("div", null, articleLink(a), str(a.summary) && h("p", null, str(a.summary))))))));
   }, () => notFound("Bu olay bulunamadı. Başka bir olayla birleştirilmiş ya da saklama süresi dolmuş olabilir."));
   current.on = { live: reload };
@@ -665,15 +853,15 @@ function viewTicker(code) {
     last = key;
     if (!t) { el.replaceChildren(notFound(`${code} son 30 günün olaylarında geçmiyor. Kodu kontrol edin ya da şirket adıyla arayın.`)); return settle(); }
     const events = arr(t.events), items = arr(t.reports).filter(r => isDay(str(r.date)));
-    el.replaceChildren(h("header", null, h("h1", { class: "code" }, code), str(t.name) && h("p", { class: "muted" }, str(t.name))),
+    el.replaceChildren(h("header", null, h("h1", null, code), str(t.name) && h("p", { class: "muted", style: "margin-top:.5rem" }, str(t.name))),
       h("section", null, h("h2", null, "Olaylar"),
-        events.length ? h("ol", { class: "rows" }, events.slice(0, shown).map(e => h("li", null, scoreBar(e.score, null, true),
-          h("div", null, eventLink(e.id, e.title), h("p", { class: "small" }, zaman(e.last_seen), `, ${num(e.n_sources)} kaynak`)))))
+        events.length ? h("ol", { class: "list" }, events.slice(0, shown).map(e => h("li", null, score(e.score),
+          h("div", null, h("div", { class: "t" }, eventLink(e.id, e.title)), h("p", null, zaman(e.last_seen), `, ${num(e.n_sources)} kaynak`)))))
           : h("p", { class: "muted" }, `Son 30 günün olayları arasında ${code} geçen yok.`),
-        events.length > shown && h("button", { type: "button", class: "quiet", style: "margin-top:1rem", onclick: () => { shown += PAGE; draw(); } }, `Daha eski olayları göster (${events.length - shown})`)),
+        events.length > shown && h("button", { type: "button", class: "text", style: "margin-top:2rem", onclick: () => { shown += PAGE; draw(); } }, `Daha eski olayları göster (${events.length - shown})`)),
       ...(items.length ? [h("section", null, h("h2", null, "Günlük raporlarda"),
-        h("ul", { class: "mentions" }, items.map(i => h("li", null, h("a", { href: `#rapor-${i.date}-${num(i.rank)}` }, str(i.title)),
-          h("p", { class: "small" }, uzunTarih(i.date), str(i.why) && `. ${str(i.why)}`)))))] : []));
+        h("ul", { class: "times" }, items.map(i => h("li", null, h("time", null, uzunTarih(i.date)),
+          h("div", null, h("a", { href: `#rapor-${i.date}-${num(i.rank)}` }, str(i.title)), str(i.why) && h("p", null, str(i.why)))))))] : []));
     settle();
   };
   current.on = { index: draw };
@@ -683,8 +871,8 @@ function viewTicker(code) {
 
 const STATES = { "hata": ["bad", 0], "bekliyor": ["wait", 1], "çalışıyor": ["ok", 2], "kapalı": ["off", 3] };
 function viewStatus() {
-  title("Kaynak durumu");
-  const body = h("div"), el = h("div", null, h("h1", null, "Kaynak durumu"), body);
+  title("Kaynaklar");
+  const body = h("div"), el = h("div", null, h("h1", null, "Kaynaklar"), body);
   const cell = (label, value, cls) => h("td", { "data-l": label, class: `${cls || ""}${value ? "" : " none"}` }, value || "–");
   const draw = () => {
     const wait = pending("status");
@@ -693,14 +881,14 @@ function viewStatus() {
     if (!rows.length) return body.replaceChildren(h("p", { class: "muted", style: "margin-top:.75rem" }, "Henüz kaynak bilgisi yok. Toplayıcı ilk kez çalıştığında kaynaklar burada listelenir."));
     const bad = rows.filter(r => r.state === "hata").length, old = !parse(d.updatedAt) || Date.now() - parse(d.updatedAt) > STALE_MS;
     body.replaceChildren(
-      h("p", { class: "muted", style: "margin-top:.5rem" }, bad ? `${bad} kaynak hata veriyor; öbürleri çalışmaya devam eder. ` : "Hata veren kaynak yok. ",
+      h("p", { class: "muted", style: "margin-top:1rem" }, bad ? `${bad} kaynak hata veriyor; öbürleri çalışmaya devam eder. ` : "Hata veren kaynak yok. ",
         "Durumlar ", zaman(d.updatedAt) || "bilinmeyen bir saat", " itibarıyla", old && "; şu anki durum farklı olabilir", "."),
       h("table", { class: "status" },
-        h("thead", null, h("tr", null, ["Kaynak", "Durum", "Son başarılı çekim"].map(t => h("th", { scope: "col" }, t)), ["Son çekimde yeni", "Son 24 saat"].map(t => h("th", { scope: "col", class: "num" }, t)), h("th", { scope: "col" }, "Son hata"))),
+        h("thead", null, h("tr", null, ["Kaynak", "Durum", "Son başarılı çekim"].map(t => h("th", { scope: "col" }, t)), ["Son çekimde yeni", "Son 24 saat"].map(t => h("th", { scope: "col" }, t)), h("th", { scope: "col" }, "Son hata"))),
         h("tbody", null, rows.map(r => h("tr", null, h("th", { scope: "row" }, str(r.name || r.id)),
           cell("Durum", h("div", { class: `st-${STATES[r.state]?.[0] || "wait"}` }, str(r.state) || "bilinmiyor")),
           cell("Son başarılı çekim", zaman(r.last_success) && h("div", null, zaman(r.last_success), h("span", null, goreli(r.last_success)))),
-          cell("Son çekimde yeni", str(r.last_new), "num"), cell("Son 24 saat", str(r.last24), "num"),
+          cell("Son çekimde yeni", str(r.last_new)), cell("Son 24 saat", str(r.last24)),
           cell("Son hata", str(r.error).slice(0, 240), "err muted"))))));
     settle();
   };
@@ -713,12 +901,13 @@ function viewStatus() {
 let current = {};
 let viaLink = false;                       // geri/ileri tuşunda eski kaydırma konumuna dönmek için
 const pos = {};
-const hash = () => location.hash.slice(1) || "bugun";
+const hash = () => location.hash.slice(1) || "giris";
 const go = name => { pos[hash()] = scrollY; viaLink = true; if (hash() === name) show(); else location.hash = name; };
+const isHome = name => name === "giris" || name === "bugun";
 
 function route(name) {
   let m;
-  if (name === "bugun") return viewHome();
+  if (isHome(name)) { follow("field"); return viewHome(); }
   if (name === "arsiv") return viewArchive();
   if (name === "durum") { follow("status"); return viewStatus(); }
   if ((m = /^rapor-(\d{4}-\d\d-\d\d)(?:-(\d{1,3}))?$/.exec(name)) && isDay(m[1])) { current.rank = m[2]; return viewReport(m[1]); }
@@ -728,7 +917,6 @@ function route(name) {
 }
 /* İçerik ilk kez çizildiğinde: raporda maddeye git ya da geri dönülen konumu geri yükle. */
 function settle() {
-  fitSide();
   if (current.settled) return;
   const item = current.rank && $("view").querySelector(`[data-rank="${+current.rank}"]`);
   if (current.rank && !item) return;       // rapor henüz çizilmedi
@@ -737,27 +925,34 @@ function settle() {
   else if (current.back) scrollTo(0, current.back);
 }
 function show(first) {
-  const name = hash(), view = $("view");
-  current = { back: viaLink || first ? 0 : pos[name] || 0 };
+  const name = hash(), view = $("view"), back = viaLink || first ? 0 : pos[name] || 0;
   for (const a of document.querySelectorAll("[data-nav]")) {
     if (a.dataset.nav.split(" ").includes(name.split("-")[0])) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
+  if (isHome(name) && current.today?.isConnected && first !== "again") {      // açılış ile rapor aynı sayfada: yalnızca kaydır
+    const smooth = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    if (back) scrollTo(0, back); else if (name === "bugun") current.today.scrollIntoView({ behavior: smooth }); else scrollTo({ top: 0, behavior: smooth });
+    viaLink = false;
+    return;
+  }
+  current.leave?.();
+  current = { back };
   if (phase === "opening") view.replaceChildren(openSlow ? slowNote() : skeleton());
   else if (phase === "none") view.replaceChildren(state("Veri bu görünümde açılamadı", "Bu sayfa haberleri Claude'daki veri deposundan okur. Claude hesabınızla giriş yapıp sayfayı yeniden açın."));
-  else { const el = route(name); view.replaceChildren(el); fitSide(); }
-  if (!first) { if (!current.settled) scrollTo(0, current.back); view.focus({ preventScroll: true }); }
+  else { const el = route(name); view.replaceChildren(el); }
+  if (!first && !current.settled) scrollTo(0, current.back);
+  if (name === "bugun" && !current.back) current.today?.scrollIntoView();
+  if (!first) view.focus({ preventScroll: true });
   viaLink = false;
 }
-/* Yan sütun ekrandan uzunsa altı görünür kalacak biçimde yapışır. */
-function fitSide() { const s = document.querySelector(".side"); if (s) s.style.top = `${Math.min(16, innerHeight - s.offsetHeight - 16)}px`; }
 
 addEventListener("hashchange", () => show());
-addEventListener("resize", fitSide);
+addEventListener("scroll", () => current.scroll?.(), { passive: true });
 document.addEventListener("click", e => {
   const a = e.target.closest?.('a[href^="#"]');
   if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
   e.preventDefault();
-  if (a.id === "skip") $("view").focus(); else go(a.getAttribute("href").slice(1));
+  if (a.id === "skip") { $("view").focus({ preventScroll: true }); current.today?.scrollIntoView(); } else go(a.getAttribute("href").slice(1));
 });
 
 /* ================================================================ hisse arama: kod ya da şirket adı */

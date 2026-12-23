@@ -89,6 +89,15 @@ def test_index_carries_history_and_drops_stale_rows(tmp_path):
     assert idx["shards"] == {"b0": "2026-12-19T00:00+03:00", "b1": "z"}
 
 
+def test_field_covers_yesterday_in_columns(tmp_path):
+    # NOW 23 Aralık 09:00 İst.: dün 00:00'dan (33 saat önce) eskisi girmez
+    Session = db(tmp_path / "a.db", event(1, 1, score=20), event(2, 32, score=70), event(3, 34, score=90))
+    with Session() as s:
+        f = export.field_doc(s, NOW)
+    assert (f["total"], f["id"], f["score"], f["at"]) == (2, [2, 1], [70, 20], [60, 480])
+    assert f["title"] == ["Olay 2", "Olay 1"]
+
+
 def test_report_due_once_a_day():
     cfg = {"schedule": "08:00"}
     at = lambda h, m: datetime(2026, 12, 23, h - 3, m, tzinfo=timezone.utc)  # noqa: E731
@@ -148,7 +157,7 @@ def test_first_run_then_restored_run(tmp_path, monkeypatch, capsys):
     assert job.main(["calistir"]) == 3 and "Hiçbir şey yazma" in capsys.readouterr().err   # durum yok, --ilk yok
     assert job.main(["calistir", "--ilk"]) == 0
     first = outputs(tmp_path)
-    assert {"state/p0", "state/meta", "events/b0", "radar/index", "radar/status", "radar/live"} <= set(first)
+    assert {"state/p0", "state/meta", "events/b0", "radar/index", "radar/field", "radar/status", "radar/live"} <= set(first)
     first["radar/live"]["updatedAt"] = "eski"
     f = tmp_path / "belgeler.txt"
     f.write_text("\n".join(line(k.split("/")[1], d, 3) for k, d in first.items()), encoding="utf-8")
