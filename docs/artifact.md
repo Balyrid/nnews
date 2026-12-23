@@ -12,8 +12,8 @@ Site, sunucu olmadan claude.ai'de özel bir sayfa olarak da yaşayabilir:
 
 ## Sunucu sürümünden farkları
 
-- Bir zamanlanmış görev en sık saatte bir çalışır; 08:30–17:30 arası yarım saatlik yenileme iki görevle kurulur
-  (İstanbul saatiyle `27 8-17 * * *` ve `57 8-16 * * *`, bir tur 2-3 dakika sürdüğü için 3 dakika erken). Hızlı akan kaynaklarda (Investing, Midas) aradaki bazı
+- Zamanlanmış görev en sık saatte bir çalışır; şu an her gün 09:00–17:00 arası saat başı (İstanbul saatiyle
+  `57 8-16 * * *`, bir tur 2-3 dakika sürdüğü için 3 dakika erken). Hızlı akan kaynaklarda (Investing, Midas) aradaki bazı
   haberler kaçabilir; gece çalışılmayan saatler için de aynısı geçerli.
 - Tıklama sayımı, Telegram/e-posta ve paylaşım metinleri yoktur.
 - Sayfa paylaşılırsa veriyi yalnızca Claude hesabıyla giriş yapanlar görür.
