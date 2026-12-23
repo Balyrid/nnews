@@ -62,7 +62,7 @@ def test_end_to_end(pipeline):
         cop = s.scalar(select(ArticleRow).where(ArticleRow.title.like("%COP31%")))
         assert sorted(cop.tickers) == ["AKBNK", "CIMSA"]
         assert s.get(KnownTicker, "AKBNK") is not None
-        top = top_events(s, limit=1, hours=48)
+        top = top_events(s, limit=1, hours=24 * 3650)  # test verisinin tarihi sabit
         assert top[0].id == ceza[0].id
         ev, arts = event_detail(s, ceza[0].id)
         assert len(arts) == 3

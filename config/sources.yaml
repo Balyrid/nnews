@@ -84,7 +84,7 @@ sources:
     type: wp_json
     enabled: true
     url: https://www.getmidas.com/wp-json/wp/v2/midas-ears
-    per_page: 50
+    per_page: 100              # akış hızlı: 50 kayıt yarım saatte doluyor
 
   - id: matriks_x
     name: Matriks Haber (X)

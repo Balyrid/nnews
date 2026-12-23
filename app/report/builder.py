@@ -102,7 +102,8 @@ def _source_names() -> dict[str, str]:
 
 
 def build_report(Session: sessionmaker[Session], day: date, *, cfg: dict | None = None, scfg: dict | None = None,
-                 use_llm: bool = True, client=None, now: datetime | None = None) -> dict:
+                 use_llm: bool = True, client=None, now: datetime | None = None, generate=None) -> dict:
+    """`generate(metin, ayar) -> LLMResult` verilirse Claude API yerine o kullanılır (artifact sürümü)."""
     cfg = cfg if cfg is not None else load_report_config()
     scfg = scfg if scfg is not None else load_scoring_config()
     start, end = report_window(day, cfg, now)
@@ -150,10 +151,10 @@ def build_report(Session: sessionmaker[Session], day: date, *, cfg: dict | None 
         return report
 
     result = None
-    if use_llm and (client is not None or llm.has_credentials()):
+    if use_llm and (generate or client is not None or llm.has_credentials()):
         try:
-            result = llm.generate(llm.render_input(day.strftime("%d.%m.%Y"), inputs), cfg.get("claude", {}) or {},
-                                  client=client)
+            text, ccfg = llm.render_input(day.strftime("%d.%m.%Y"), inputs), cfg.get("claude", {}) or {}
+            result = generate(text, ccfg) if generate else llm.generate(text, ccfg, client=client)
         except llm.ReportLLMError as exc:
             log.error("Claude raporu üretilemedi, yalnızca kaynak başlıklarıyla rapor hazırlanıyor: %s", exc)
             report["generator"]["error"] = str(exc)

@@ -3,10 +3,8 @@
 Türkiye'deki finans/ekonomi/borsa haberlerini birkaç kaynaktan toplayan, aynı olayı anlatan
 haberleri birleştiren, olaylara etki puanı veren ve her sabah günlük rapor yayınlayan site.
 
-> **Durum: Aşama 5** — connector'lar, veritabanı, CLI, tekrar temizliği, hisse kodu çıkarma, olay
-> gruplama, puanlama, dış sinyaller (Google Trends, en çok okunanlar, Vikipedi), Claude ile günlük
-> rapor ve web sitesi (rapor, arşiv, olay, hisse ve kaynak durumu sayfaları). Tıklama takibi,
-> Telegram/e-posta ve paylaşım metinleri son aşamada gelecek. Kaynak araştırması: [docs/kaynak-kesfi.md](docs/kaynak-kesfi.md).
+İki biçimde çalışır: kendi bilgisayarınızda ya da sunucuda (aşağıdaki kurulum) veya claude.ai'de bir
+artifact olarak ([docs/artifact.md](docs/artifact.md)). Kaynak araştırması: [docs/kaynak-kesfi.md](docs/kaynak-kesfi.md).
 
 Yalnızca **başlık, kısa giriş (≤300 karakter) ve link** saklanır; haberlerin tam metni saklanmaz.
 
