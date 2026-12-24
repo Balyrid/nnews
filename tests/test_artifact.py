@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.artifact import __main__ as job
-from app.artifact import export, state
+from app.artifact import carousel, export, state
 from app.db import ArticleRow, EventRow, init_db
 
 NOW = datetime(2026, 12, 23, 6, 0, tzinfo=timezone.utc)  # 09:00 İstanbul
@@ -209,3 +209,71 @@ def test_collect_survives_processing_failure(tmp_path, monkeypatch, capsys):
 
     monkeypatch.setattr("app.pipeline.Pipeline.process", boom)
     assert job.collect(Session, NOW) is False and "İŞLEME HATASI" in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------- Carousel Stüdyosu
+
+NEWS = [{"ad": "Matriks", "baslik": "Benzine 2,30 TL zam", "ozet": "İstanbul'da litre 77,40 TL, ons 3.575 dolar.", "url": "https://ornek.test",
+         "zaman": "2026-12-23T08:00+03:00"}]
+
+
+def draft(olay_id=1, metin="Litre fiyatı\n77,40 TL oldu.", **kw):
+    return {"olay_id": olay_id, "baslik": "Benzin zammı", "aciklama": "Benzine 2,3 TL zam geldi.", "etiketler": ["Benzin"],
+            "kareler": [{"sahne": "benzin1", "dev": "BENZİN", "sira": ["Zam", "Pompa", "Litre"], "ara": ["Fiyat", "2,30 TL arttı."]},
+                        {"sahne": "benzin2", "baslik": "Yeni fiyat", "metin": metin},
+                        {"sahne": "benzin4", "baslik": "Neden önemli?", "metin": "23 Aralık 2026 itibarıyla."}], **kw}
+
+
+def test_carousel_numbers_must_come_from_the_news():
+    rules = carousel.load_rules()
+    assert set(carousel.numbers("3.575 ve 2,30, yüzde 87'ye 24.12.2026 1.234,50")) == {"3575", "2.3", "87", "24", "12", "2026", "1234.5"}
+    assert carousel.problems(draft(), NEWS, rules) == []
+    assert carousel.problems(draft(metin="50 litrede 115 TL"), NEWS, rules) == ["kaynakta geçmeyen sayılar: 50, 115"]
+
+
+def test_carousel_rejects_bad_shape():
+    rules = carousel.load_rules()
+    d = draft(metin="a\nb\nc\nd\ne")
+    d["kareler"][2]["sahne"] = "benzin1"
+    assert len(carousel.problems(d, NEWS, rules)) == 2
+    for bad in ({}, {"kareler": ["x"] * 3}, {"kareler": [{}, {}, {}]}):
+        assert carousel.problems(bad, NEWS, rules)
+    adaylar = [{"id": 1, "haberler": NEWS}]
+    good, err = carousel.check([draft(), draft(9), draft()], adaylar, rules)
+    assert [g["olay_id"] for g in good] == [1] and len(err) == 2
+    assert carousel.check({"x": 1}, adaylar, rules)[0] == []
+
+
+def test_studio_once_a_day_and_after_radar(tmp_path, monkeypatch, capsys):
+    fake_run(monkeypatch, tmp_path)
+    monkeypatch.setattr(job, "report_due", lambda *_: False)
+    monkeypatch.setattr(carousel, "START", (0, 0))
+    monkeypatch.setattr(carousel, "MIN_SOURCES", 1)
+    assert job.main(["calistir", "--ilk"]) == 0
+    assert "STÜDYO" not in capsys.readouterr().out                      # stüdyo belgesi verilmediyse dokunulmaz
+    docs = outputs(tmp_path)
+
+    def again(gundem):
+        f = tmp_path / "b.txt"
+        f.write_text("\n".join([*(line(k.split("/")[1], d, 3) for k, d in docs.items()), line("bugun", gundem, 7)]), encoding="utf-8")
+        assert job.main(["calistir", str(f)]) == 0
+        return capsys.readouterr().out
+
+    out = again({})
+    assert out.index("ÇAĞRI 1") < out.index("CAROUSEL GEREKLİ") and "STÜDYO ÇAĞRISI" not in out
+    assert "Haber 1" in (tmp_path / "is" / "carousel_girdisi.md").read_text(encoding="utf-8")
+    answer = tmp_path / "is" / "carousel.json"
+    ok, bad = draft(1, "Yeni fiyat belli oldu."), draft(2)
+    ok["kareler"][0]["ara"][1], ok["kareler"][2]["metin"], ok["aciklama"] = "zam geldi.", "Pompaya yansır.", "Zam geldi."
+    answer.write_text(json.dumps([ok, bad]), encoding="utf-8")
+    assert job.main(["carousel"]) == 2 and "77,40" in capsys.readouterr().err
+    assert job.main(["carousel", "--eksik"]) == 0
+    call = json.loads(capsys.readouterr().out.split("STÜDYO ÇAĞRISI: ")[1])
+    assert [c["path"].split("/")[0] for c in call] == ["taslak", "gundem"] and "ifVersion" not in call[0] and call[1]["ifVersion"] == 7
+    gundem = json.loads(open(call[1]["file_path"], encoding="utf-8").read())
+    assert gundem["yapilan"] == [1] and len(gundem["olaylar"]) == 2
+    out = again(gundem)                                                  # aynı gün ikinci kez taslak istenmez
+    assert "CAROUSEL GEREKLİ" not in out and "STÜDYO ÇAĞRISI" in out
+    monkeypatch.setattr(carousel, "gundem", lambda *_: 1 / 0)            # stüdyo hatası radarı durdurmaz
+    out = again(gundem)
+    assert "ÇAĞRI 1" in out and "STÜDYO ATLANDI" in out

@@ -1,5 +1,6 @@
 """python -m app.artifact calistir [--ilk] [belge dosyaları...]   topla, işle, yazılacak belgeleri hazırla
 python -m app.artifact rapor <yanıt.json> | --claudesuz          Claude'un yazdığı raporu ekle
+python -m app.artifact carousel <yanıt.json> | --eksik           sabah carousel taslaklarını ekle (stüdyo sayfası)
 
 Belge dosyaları, artifact veritabanından `as_file` ile okunan state, radar ve events belgeleridir.
 Çıktı, db_write_files çağrılarına aynen verilecek dosya listeleridir.
@@ -22,7 +23,7 @@ from ..report.builder import build_report, load_report_config, save_report
 from ..settings import ROOT
 from ..sources import load_sources, make_client
 from ..timeutil import to_ist, utcnow
-from . import export, state
+from . import carousel, export, state
 
 log = logging.getLogger(__name__)
 WORK = ROOT / "data" / "artifact"
@@ -33,7 +34,7 @@ REPORT_LEAD = timedelta(minutes=30)   # rapor saatinden en fazla bu kadar önce 
 
 def read_docs(files: list[str]) -> dict[str, dict[str, dict]]:
     """as_file çıktıları: satır başına bir belge (id, data, version). Koleksiyon içerikten anlaşılır."""
-    out: dict[str, dict[str, dict]] = {"state": {}, "radar": {}, "events": {}}
+    out: dict[str, dict[str, dict]] = {"state": {}, "radar": {}, "events": {}, "gundem": {}}
     for name in files:
         for line in Path(name).read_text(encoding="utf-8").splitlines():
             if not line.strip():
@@ -45,6 +46,7 @@ def read_docs(files: list[str]) -> dict[str, dict[str, dict]]:
                 raise state.StateError(f"{name}: {row['id']} belgesinin içeriği gelmemiş")
             key = row["id"]
             col = ("radar" if key in ("live", "index", "status", "field") else
+                   "gundem" if key == "bugun" else
                    "state" if key == "meta" or (key[:1] == "p" and key[1:].isdigit()) else
                    "events" if key[:1] == "b" and key[1:].isdigit() else None)
             if col is None:
@@ -154,6 +156,57 @@ def publish(run: dict, report: dict | None) -> int:
         old = [k for k, last in (old_index.get("shards") or {}).items() if last < cut]
         if old:
             print(f"SİLİNECEK eski olay kümeleri: {', '.join('events/' + k for k in sorted(old))}")
+    if run["ok"] and base.get("gundem"):
+        try:
+            studio(Session, base["gundem"]["bugun"], names, now)
+        except Exception as exc:  # noqa: BLE001 - stüdyo radarı durdurmamalı
+            log.exception("Stüdyo adımı başarısız")
+            print(f"STÜDYO ATLANDI: {type(exc).__name__}: {str(exc)[:200]}")
+    return 0
+
+
+def studio(Session, old: dict, names: dict[str, str], now: datetime) -> None:
+    """Carousel Stüdyosu: günün haberleri her çalışmada, taslaklar günde bir kez."""
+    with Session() as s:
+        olaylar = carousel.gundem(s, names, now)
+    adaylar = carousel.candidates(olaylar, old["data"]) if carousel.due(old["data"], now) else []
+    (WORK / "studyo.json").write_text(json.dumps(
+        {"now": now.isoformat(), "old": old, "olaylar": olaylar, "adaylar": adaylar}, ensure_ascii=False), encoding="utf-8")
+    if not adaylar:
+        return studio_call(old, carousel.documents(olaylar, old["data"], now))
+    (WORK / "carousel_girdisi.md").write_text(carousel.prompt(adaylar, carousel.load_rules()), encoding="utf-8")
+    print(f"\nCAROUSEL GEREKLİ: önce yukarıdaki çağrıları yaz. Sonra {WORK / 'carousel_girdisi.md'} dosyasını oku, yanıtı "
+          f"{WORK / 'carousel.json'} dosyasına yaz ve `python -m app.artifact carousel` çalıştır.")
+
+
+def studio_call(old: dict, docs: dict[str, dict]) -> None:
+    out = WORK / "studyo"
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    files = []
+    for path, doc in docs.items():
+        f = out / f"{path.replace('/', '_')}.json"
+        f.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        files.append({"op": "set", "path": path, "file_path": str(f)})
+        if path == "gundem/bugun":
+            files[-1]["ifVersion"] = old["version"]
+    print(f"\nSTÜDYO ÇAĞRISI: {json.dumps(files, ensure_ascii=False, separators=(',', ':'))}")
+
+
+def cmd_carousel(args) -> int:
+    work = json.loads((WORK / "studyo.json").read_text(encoding="utf-8"))
+    try:
+        data = json.loads(Path(args.yanit or WORK / "carousel.json").read_text(encoding="utf-8"))
+        drafts, errors = carousel.check(data, work["adaylar"], carousel.load_rules())
+    except (OSError, ValueError) as exc:
+        drafts, errors = [], [str(exc)]
+    if errors and not args.eksik:
+        print("Taslaklar geçersiz:\n- " + "\n- ".join(errors) + "\nDüzeltip bir kez daha dene; olmazsa --eksik kullan "
+              "(yalnızca geçerli taslaklar yazılır).", file=sys.stderr)
+        return 2
+    print(f"{len(drafts)} carousel taslağı hazır" + (f", {len(errors)} sorun atlandı" if errors else ""))
+    studio_call(work["old"], carousel.documents(work["olaylar"], work["old"]["data"],
+                                                datetime.fromisoformat(work["now"]), drafts))
     return 0
 
 
@@ -258,6 +311,10 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("yanit", nargs="?", help="varsayılan: data/artifact/rapor.json")
     r.add_argument("--claudesuz", action="store_true", help="raporu kaynak başlıklarıyla hazırla")
     r.set_defaults(func=cmd_report)
+    r = sub.add_parser("carousel", help="sabah taslaklarını stüdyoya ekle")
+    r.add_argument("yanit", nargs="?", help="varsayılan: data/artifact/carousel.json")
+    r.add_argument("--eksik", action="store_true", help="geçersiz taslakları at, kalanı yaz")
+    r.set_defaults(func=cmd_carousel)
     args = p.parse_args(argv)
     setup_logging("WARNING")
     try:

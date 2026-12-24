@@ -32,6 +32,8 @@ def malzeme(ad, renk, puruz=.2, metal=0., **k):
 altin = lambda: malzeme("altin", (.95, .59, .33), .17, 1, doku=3, kabart=.02)
 altin_mat = lambda: malzeme("altin_mat", (.93, .58, .34), .3, 1, doku=26, yon=(1, 1, 14), kabart=.05)
 altin_koyu = lambda: malzeme("altin_koyu", (.42, .23, .08), .3, 1, doku=8)
+gumus = lambda: malzeme("gumus", (.80, .80, .82), .2, 1, doku=3, kabart=.02)
+gumus_mat = lambda: malzeme("gumus_mat", (.70, .70, .73), .34, 1, doku=26, yon=(1, 1, 14), kabart=.05)
 lake = lambda: malzeme("lake", (.006, .005, .005), .22, 0, cila=1., doku=5, kabart=.01)
 kaucuk = lambda: malzeme("kaucuk", (.012, .010, .009), .5, 0, doku=60, kabart=.12)
 cam = lambda: malzeme("cam", (1, 1, 1), 0, 0, cam=1., ior=1.46)
@@ -103,7 +105,7 @@ def kutu(boyut, m, ust=None, yer=(0, 0, 0), pah=.03, parca=5):
 
 def yazi(metin, boy, derin, m, ust, yer=(0, 0, 0), don=(0, 0, 0), kalin=500, pah=.012):
     c = bpy.data.curves.new("y", "FONT"); c.body = metin; c.size = boy; c.extrude = derin; c.bevel_depth = pah; c.bevel_resolution = 3; c.align_x = "CENTER"; c.align_y = "CENTER"
-    c.font = bpy.data.fonts.load(YAZI.format("-ext" if any(ord(h) > 0x2000 for h in metin) else "", kalin), check_existing=True)
+    c.font = bpy.data.fonts.load(YAZI.format("-ext" if any(ord(h) > 0x2000 and h != "€" for h in metin) else "", kalin), check_existing=True)
     o = ekle(c, m, ust); o.location = yer; o.rotation_euler = [R(a) for a in don]; return o
 
 
@@ -141,7 +143,10 @@ def para(ust, yer=(0, 0, 0), don=(0, 0, 0), r=1., k=.16, simge="₺", m=None):
     g = bos(yer, don, r, ust); m = m or altin(); h = k / r / 2
     torna([(0, -h * .7), (.86, -h * .7), (.88, -h), (.986, -h), (1, -h + .014), (1, h - .014), (.986, h), (.88, h), (.86, h * .7), (0, h * .7)], m, g, 300, 25, lambda j, q, z: -.012 if q > .99 and j % 3 == 0 else 0)
     if simge:
-        yazi(simge, 1.62, .035, m, g, (0, -.02, h * .72)); a = [(.76 * math.cos(2 * math.pi * i / 60), .76 * math.sin(2 * math.pi * i / 60)) for i in range(60)]
+        if simge == "₿":                                              # Poppins'te bu simge yok: B harfine çıkmalar eklenir
+            yazi("B", 1.4, .04, m, g, (.02, 0, h * .72), kalin=700); [kutu((.1, .2, .1), m, g, (x, y, h * .72), .012, 3) for x in (-.17, .07) for y in (-.56, .56)]
+        else: yazi(simge, 1.62, .035, m, g, (0, -.02, h * .72));
+        a = [(.76 * math.cos(2 * math.pi * i / 60), .76 * math.sin(2 * math.pi * i / 60)) for i in range(60)]
         me = bpy.data.meshes.new("n"); v, f = [], []
         for x, y in a: b = len(v); v += [(x + dx, y + dy, h * .7 + dz) for dx, dy, dz in ((-.014, -.014, 0), (.014, -.014, 0), (.014, .014, 0), (-.014, .014, 0), (0, 0, .02))]; f += [(b, b + 1, b + 4), (b + 1, b + 2, b + 4), (b + 2, b + 3, b + 4), (b + 3, b, b + 4)]
         me.from_pydata(v, [], f); ekle(me, m, g)
@@ -151,13 +156,13 @@ def deste(x, y, adet, r=.62, k=.13, taban=0., simge="₺", ust=None):
     s = random.Random(x * 97 + adet)
     for i in range(adet): para(ust, (x + s.uniform(-.025, .025), y + s.uniform(-.025, .025), taban + k * (i + .5)), (0, 0, s.uniform(0, 360)), r, k * .97, simge if i == adet - 1 else None)
 
-def kulce(yer, don, olcek=1., ust=None):
-    g = bos(yer, don, olcek, ust); W, D, H, s = 3.3, 1.5, .92, .24
+def kulce(yer, don, olcek=1., ust=None, m=None, m2=None, ad="FINE GOLD"):
+    g = bos(yer, don, olcek, ust); m1 = m or altin(); m2 = m2 or altin_mat(); W, D, H, s = 3.3, 1.5, .92, .24
     me = bpy.data.meshes.new("k"); a, b = W / 2, D / 2; c, d = a - s * .8, b - s
     me.from_pydata([(-a, -b, 0), (a, -b, 0), (a, b, 0), (-a, b, 0), (-c, -d, H), (c, -d, H), (c, d, H), (-c, d, H)], [], [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]); me.shade_smooth()
-    o = ekle(me, altin(), g); m = o.modifiers.new("p", "BEVEL"); m.width = .085; m.segments = 7; m.limit_method = "NONE"
-    kalip(yol((-1.12, -.36), (1.12, -.36), (1.2, -.36, 1.2, -.28), (1.2, .28), (1.2, .36, 1.12, .36), (-1.12, .36), (-1.2, .36, -1.2, .28), (-1.2, -.28), (-1.2, -.36, -1.12, -.36)), .0, .012, altin_mat(), g, H)
-    yazi("999.9", .62, .014, altin(), g, (0, .1, H + .012), kalin=700); yazi("FINE GOLD", .21, .01, altin(), g, (0, -.2, H + .012), kalin=500); return g
+    o = ekle(me, m1, g); b = o.modifiers.new("p", "BEVEL"); b.width = .085; b.segments = 7; b.limit_method = "NONE"
+    kalip(yol((-1.12, -.36), (1.12, -.36), (1.2, -.36, 1.2, -.28), (1.2, .28), (1.2, .36, 1.12, .36), (-1.12, .36), (-1.2, .36, -1.2, .28), (-1.2, -.28), (-1.2, -.36, -1.12, -.36)), .0, .012, m2, g, H)
+    yazi("999.9", .62, .014, m1, g, (0, .1, H + .012), kalin=700); yazi(ad, .21, .01, m1, g, (0, -.2, H + .012), kalin=500); return g
 
 def varil(ust):
     g = bos(ust=ust); r, h = 1.45, 2.1; p = [(0, -h), (r - .1, -h), (r - .1, -h - .07), (r + .02, -h - .07), (r + .02, -h + .08), (r, -h + .1)]
@@ -219,6 +224,159 @@ def takvim(ust, rakamlar, yer, don):
     for i, h in enumerate(rakamlar):
         x = (i - .5) * 1.72; kutu((1.62, 1.62, 1.62), lake(), g, (x, 0, .81), .09, 6); yazi(h, 2.0, .03, altin(), g, (x, -.82, .80), (90, 0, 0), 500, .015)
     kutu((3.7, 1.95, .16), altin(), g, (0, 0, -.08), .05); return g
+
+def banka(ust):
+    g = bos(ust=ust)
+    for i in range(3): kutu((6.2 - i * .4, 3.2 - i * .4, .2), altin_mat(), g, (0, 0, .1 + i * .2), .025)
+    kutu((4.5, 1.5, 2.3), lake(), g, (0, .45, 1.75), .02)
+    for i in range(6):
+        x = -2.15 + i * .86; torna([(0, .6), (.32, .6), (.32, .7), (.27, .74), (.25, .8)] + [(.235 - .035 * t / 10, .8 + 1.85 * t / 10) for t in range(11)] + [(.25, 2.68), (.31, 2.76), (.31, 2.86), (0, 2.86)], altin(), g, 160, 40, lambda j, r, z: -.05 * abs(math.sin(j / 160 * math.pi * 16)) if .79 < z < 2.66 else 0, (x, -.85, 0))
+    kutu((5.3, 2.5, .3), altin(), g, (0, 0, 3.02), .025); kutu((5.55, 2.7, .1), altin_mat(), g, (0, 0, 3.22), .02)
+    o = kalip([(-2.8, 0), (2.8, 0), (0, 1.12)], 2.4, .04, altin(), g, 0); o.rotation_euler = (R(90), 0, 0); o.location = (0, 0, 3.32)
+    o = kalip([(-2.1, .14), (2.1, .14), (0, .92)], .06, .01, altin_koyu(), g, 0); o.rotation_euler = (R(90), 0, 0); o.location = (0, -1.27, 3.32)
+    para(g, (0, -1.32, 3.72), (90, 0, 0), .3, .06, "₺"); return g
+
+def ev(ust):
+    g = bos(ust=ust); o = kalip([(-1.5, 0), (1.5, 0), (1.5, 1.7), (0, 3.0), (-1.5, 1.7)], 2.3, .04, lake(), g); o.rotation_euler = (R(90), 0, 0)
+    for s in (1, -1): kutu((2.35, 2.9, .16), altin(), g, (s * .92, 0, 2.36), .04).rotation_euler.y = R(s * 40.9)
+    kutu((.4, .4, 1.1), altin_mat(), g, (.95, .4, 2.75), .03); kutu((.66, .1, 1.25), altin(), g, (-.6, -1.2, .64), .03); torna([(0, .05), (.05, .03), (.05, 0)], lake(), g, 24, yer=(-.4, -1.27, .62)).rotation_euler.x = R(90)
+    for x, z in ((.62, .95), (0, 2.0)):
+        b = .74 if z < 1.5 else .5; kutu((b, .1, b), altin(), g, (x, -1.2, z), .02); kutu((b * .78, .06, b * .78), malzeme("pencere", (1, .55, .16), .4, 0, isik=2.2), g, (x, -1.235, z), 0); kutu((.035, .05, b * .8), altin(), g, (x, -1.27, z), 0); kutu((b * .8, .05, .035), altin(), g, (x, -1.27, z), 0)
+    kutu((3.7, 3.2, .12), altin_mat(), g, (0, 0, -.06), .03); return g
+
+def kule(ust, yer, en, boy, tohum, don=0):
+    g = bos(yer, (0, 0, don), ust=ust); s = random.Random(tohum); kutu((en, en, boy), lake(), g, (0, 0, boy / 2), .02); v, f, v2, f2 = [], [], [], []; n = max(4, int(en / .16)); e = en / 2 + .006
+    for k in range(int(boy / .2) - 1):
+        for i in range(n):
+            for yuz in range(4):
+                if s.random() < .42: continue
+                x0 = -en / 2 + en * (i + .2) / n; x1 = -en / 2 + en * (i + .8) / n; z0 = .12 + k * .2; z1 = z0 + .12; q = [(x0, -e, z0), (x1, -e, z0), (x1, -e, z1), (x0, -e, z1)]; q = [(c * math.cos(yuz * math.pi / 2) - d * math.sin(yuz * math.pi / 2), c * math.sin(yuz * math.pi / 2) + d * math.cos(yuz * math.pi / 2), z) for c, d, z in q]
+                a, b = (v, f) if s.random() < .7 else (v2, f2); m = len(a); a += q; b.append((m, m + 1, m + 2, m + 3))
+    for a, b, m in ((v, f, malzeme("isikli", (1, .50, .13), .4, 0, isik=1.5)), (v2, f2, altin())): me = bpy.data.meshes.new("w"); me.from_pydata(a, [], b); ekle(me, m, g)
+    for x in (-1, 1):
+        for y in (-1, 1): kutu((.05, .05, boy), altin(), g, (x * en / 2, y * en / 2, boy / 2), .01, 2)
+    kutu((en + .08, en + .08, .08), altin(), g, (0, 0, boy + .02), .02); return g
+
+def konteyner(ust, yer, m, don=0):
+    g = bos(yer, (0, 0, don), ust=ust); L, D, H = 3.5, 1.4, 1.45; kutu((L - .1, D - .1, H - .1), m, g, (0, 0, H / 2), .01, 2)
+    for i in range(25):
+        for y in (-1, 1): kutu((.075, .05, H - .24), m, g, (-L / 2 + .17 + i * (L - .34) / 24, y * (D / 2 - .035), H / 2), .02, 3)
+    for i in range(9): kutu((.05, .08, H - .24), m, g, (L / 2 - .035, -D / 2 + .15 + i * (D - .3) / 8, H / 2), .02, 3)
+    for x in (-1, 1):
+        for y in (-1, 1): kutu((.13, .13, H), altin(), g, (x * (L / 2 - .04), y * (D / 2 - .04), H / 2), .015, 3)
+        for z in (.06, H - .06): kutu((.11, D, .11), altin(), g, (x * (L / 2 - .04), 0, z), .015, 3)
+    for y in (-1, 1):
+        for z in (.06, H - .06): kutu((L, .11, .11), altin(), g, (0, y * (D / 2 - .04), z), .015, 3)
+    return g
+
+def cip(ust):
+    g = bos(ust=ust); kutu((3.3, 3.3, .3), lake(), g, (0, 0, .3), .05); kutu((2.1, 2.1, .12), altin_mat(), g, (0, 0, .5), .04); kutu((1.5, 1.5, .06), altin(), g, (0, 0, .58), .03); kutu((.75, .75, .05), lake(), g, (0, 0, .62), .03)
+    s = random.Random(4)
+    for k in range(4):
+        q = bos(don=(0, 0, 90 * k), ust=g)
+        for i in range(13):
+            x = -1.35 + i * .225; kutu((.1, .34, .06), altin(), q, (x, -1.78, .27), .015, 3); kutu((.1, .06, .26), altin(), q, (x, -1.94, .14), .015, 3)
+            u = s.uniform(1.2, 5.) if k in (0, 3) else s.uniform(.1, .9); d = (i - 6) * .16; tup([(x, -1.94, .03), (x, -2.3 - abs(6 - i) * .1, .03), (x + d, -2.3 - abs(6 - i) * .1 - abs(d), .03), (x + d, -2.6 - abs(d) - u, .03)], .028, altin(), q, kenar=3)
+            torna([(0, .07), (.07, .07), (.085, .05), (.085, 0)], altin(), q, 32, yer=(x + d, -2.6 - abs(d) - u, 0))
+    return g
+
+def ucak(ust):                                                                  # burun -x yönünde
+    g = bos(ust=ust); f = [(0, -3.0), (.16, -2.94), (.3, -2.78), (.42, -2.5), (.48, -2.1), (.5, -1.6), (.5, 1.2), (.44, 1.9), (.3, 2.6), (.14, 3.15), (0, 3.25)]; p = pruzsuz([(a, 0, z) for a, z in f], 8)
+    torna([(max(0, a.x), a.z) for a in p], altin(), g, 128, 60).rotation_euler.y = R(90)
+    for s in (1, -1):
+        w = kalip([(-.75, 0), (.55, 0), (1.55, s * 3.0), (1.1, s * 3.05)][::s], .07, .03, altin(), g, 0); w.location = (0, s * .3, -.18); w.rotation_euler.x = R(s * 5)
+        w = kalip([(2.3, 0), (2.95, 0), (3.4, s * 1.15), (3.1, s * 1.18)][::s], .04, .02, altin(), g, 0); w.location = (0, s * .1, .12)
+        torna([(.0, -.42), (.2, -.42), (.25, -.5), (.27, -.4), (.27, 0), (.2, .4), (.1, .56), (0, .56)], altin_mat(), g, 80, 40, yer=(-.15, s * 1.25, -.42)).rotation_euler.y = R(90)
+        for i in range(24): torna([(0, .012), (.035, .01), (.035, 0)], lake(), g, 12, yer=(-1.9 + i * .15, s * .478, .15)).rotation_euler.x = R(-s * 73)
+    t = kalip([(2.1, 0), (3.05, 0), (3.6, 1.35), (3.2, 1.35)], .05, .025, altin(), g, 0); t.rotation_euler.x = R(90); t.location.z = .3
+    c = kutu((.16, .6, .16), lake(), g, (-2.55, 0, .33), .05); c.rotation_euler.y = R(-38); return g
+
+def terazi(ust, egim=7.):
+    g = bos(ust=ust); torna([(0, 0), (1.15, 0), (1.15, .1), (1.05, .18), (.7, .24), (.35, .4), (.16, .62), (.11, .8), (.1, 1.6), (.15, 1.7), (.1, 1.8), (.085, 3.7), (.15, 3.8), (.17, 3.95), (.1, 4.1), (.13, 4.25), (.07, 4.4), (0, 4.45)], altin(), g, 128, 28)
+    a = bos((0, -.02, 3.95), (0, egim, 0), ust=g); tup(pruzsuz([(-2.1, 0, 0), (-1.2, 0, .16), (0, 0, .02), (1.2, 0, .16), (2.1, 0, 0)], 20), .07, altin(), a, lambda t: .7 + .8 * math.sin(math.pi * t)); bpy.context.view_layer.update()
+    for s in (1, -1):
+        u = Vector((s * 2.1 * math.cos(R(egim)), -.02, 3.95 - s * 2.1 * math.sin(R(egim)))); k = bos(u, ust=g); torna([(0, .09), (.08, .05), (.09, 0), (.08, -.05), (0, -.09)], altin(), k, 32, 180)
+        for i in range(3): d = R(90 + 120 * i); tup([(0, 0, 0), (.93 * math.cos(d), .93 * math.sin(d), -1.75)], .014, altin(), k, kenar=3)
+        torna([(0, -2.08), (.5, -2.02), (.85, -1.88), (.98, -1.73), (.94, -1.72), (.82, -1.83), (.48, -1.97), (0, -2.02)], altin_mat(), k, 128, 50)
+        for i in range(5 if s > 0 else 2): para(k, (.02 * i, -.05, -1.92 + i * .12), (0, 0, 40 * i), .55, .11, "₺" if i in (1, 4) else None)
+    return g
+
+def ampul(ust):
+    g = bos(ust=ust); p = [(.42, 1.25), (.46, 1.5), (.62, 1.85), (.95, 2.3), (1.22, 2.85), (1.3, 3.35), (1.18, 3.95), (.82, 4.42), (.4, 4.62), (0, 4.67)]; q = [(max(0, a.x), a.z) for a in pruzsuz([(a, 0, z) for a, z in p], 10)]
+    torna(q + [(max(0, a - .045), z - (.045 if a < .3 else 0)) for a, z in reversed(q)], cam(), g, 160, 180); v = [(0, 0), (.16, 0), (.2, .08), (.36, .2), (.44, .3)]
+    for i in range(5): z = .34 + i * .18; v += [(.44, z), (.485, z + .05), (.485, z + .09), (.44, z + .14)]
+    torna(v + [(.47, 1.26), (.47, 1.36), (.4, 1.4), (0, 1.4)], altin(), g, 128, 40); torna([(0, 1.4), (.13, 1.4), (.1, 2.2), (.16, 2.35), (0, 2.4)], cam(), g, 48)
+    for s in (1, -1): tup(pruzsuz([(s * .06, 0, 1.9), (s * .1, 0, 2.4), (s * .5, 0, 3.3)], 12), .018, altin(), g, kenar=3)
+    tup([(-.5 + i / 300, .1 * math.sin(i / 300 * math.pi * 24), 3.3 + .16 * math.sin(i / 300 * math.pi) + .1 * math.cos(i / 300 * math.pi * 24)) for i in range(301)], .02, malzeme("tel", (1, .36, .05), .4, 0, isik=26), g, kenar=3); return g
+
+def zil(ust):
+    g = bos(ust=ust); q = pruzsuz([Vector((a, 0, z)) for a, z in ((1.62, 0), (1.58, .16), (1.36, .45), (1.17, .95), (1.06, 1.55), (.92, 2.05), (.6, 2.38), (.2, 2.5))], 12); o = [(a.x, a.z) for a in q]
+    torna([(max(.01, a - .1), z - (.08 if z > 2 else 0)) for a, z in reversed(o)] + o + [(0, 2.51)], altin(), g, 200, 50)
+    for z, r in ((.42, 1.4), (.52, 1.345), (1.9, .99)): torna([(r - .04, z - .035), (r + .035, z - .02), (r + .035, z + .02), (r - .04, z + .035)], altin_mat(), g, 200)
+    torna([(0, 2.48), (.3, 2.48), (.3, 2.58), (.16, 2.68), (.16, 2.78), (.22, 2.82), (0, 2.84)], altin(), g, 96); torna([(0, 2.82), (.17, 2.82), (.22, 3.0), (.27, 3.5), (.24, 3.95), (.17, 4.1), (0, 4.12)], lake(), g, 96, 50); torna([(0, 4.1), (.18, 4.1), (.24, 4.2), (.2, 4.34), (0, 4.4)], altin(), g, 96, 50)
+    tup([(0, 0, 2.3), (0, 0, .2)], .05, altin_mat(), g); torna([(.24 * math.sin(math.pi * i / 16), -.24 * math.cos(math.pi * i / 16)) for i in range(17)], altin(), g, 48, 180, yer=(0, 0, .12)); return g
+
+def sepet(ust):
+    g = bos(ust=ust); A = [(-1.45, 3.15), (1.95, 2.85)]; T = 1.35                                                  # sol = tutamak tarafı
+    def nokta(u, w, z): x = (-1.1 + 2.55 * u) * (1 - z) + (-1.55 + 3.6 * u) * z; y = (w - .5) * (1.35 + .55 * z); return (x, y, T + z * (1.75 - .3 * u * 0))
+    for y in range(7):
+        z = y / 6; k = .05 if y in (0, 6) else .022; tup([nokta(0, 0, z), nokta(1, 0, z), nokta(1, 1, z), nokta(0, 1, z), nokta(0, 0, z)], k, altin(), g, kenar=4)
+    for i in range(15): u = i / 14; [tup([nokta(u, w, 0), nokta(u, w, 1)], .022, altin(), g, kenar=4) for w in (0, 1)]; tup([nokta(u, 0, 0), nokta(u, 1, 0)], .02, altin(), g, kenar=3)
+    for i in range(1, 8): w = i / 8; [tup([nokta(u, w, 0), nokta(u, w, 1)], .022, altin(), g, kenar=4) for u in (0, 1)]; tup([nokta(0, w, 0), nokta(1, w, 0)], .02, altin(), g, kenar=3)
+    for w in (0, 1):
+        a, b = nokta(0, w, 1), nokta(0, w, 0); y = a[1]; tup(pruzsuz([(-2.15, y, 3.45), (-1.75, y, 3.2), (-1.2, y * .8, 1.9), (-.95, y * .75, .9), (-.75, y * .75, .45), (.2, y * .75, .4), (1.6, y * .75, .4)], 14), .055, altin_mat(), g)
+        for x in (-.85, 1.5): torna([(0, -.07), (.2, -.07), (.24, -.04), (.24, .04), (.2, .07), (0, .07)], kaucuk(), g, 64, yer=(x, y * .75, .24)).rotation_euler.x = R(90); torna([(0, -.09), (.1, -.09), (.1, .09), (0, .09)], altin(), g, 32, yer=(x, y * .75, .24)).rotation_euler.x = R(90)
+    tup([(-2.15, -.95, 3.45), (-2.15, .95, 3.45)], .1, lake(), g); s = random.Random(6)
+    for i in range(46): z = .12 + .72 * i / 46; x, y, q = nokta(s.uniform(.14, .86), s.uniform(.22, .78), z); para(g, (x, y, q), (s.uniform(-38, 38), s.uniform(-38, 38), s.uniform(0, 360)), .42, .09, "₺" if i > 30 else None)
+    return g
+
+def dunya(ust):
+    g = bos(ust=ust); k = bos((0, 0, 2.55), (0, 23, 0), ust=g); r = 1.72; torna([(r * math.sin(math.pi * i / 64), -r * math.cos(math.pi * i / 64)) for i in range(65)], lake(), k, 160, 180); n = lambda e, b, q=r: (q * math.cos(R(e)) * math.cos(R(b)), q * math.cos(R(e)) * math.sin(R(b)), q * math.sin(R(e)))
+    for b in range(0, 180, 15): tup([n(e, b) for e in range(0, 361, 5)], .012, altin(), k, kenar=3)
+    for e in range(-75, 76, 15): tup([n(e, b) for b in range(0, 361, 5)], .012 if e else .024, altin(), k, kenar=3)
+    s = random.Random(21); c = [(s.uniform(-35, 60), s.uniform(-170, -10)) for _ in range(7)]
+    for e, b in c: torna([(.06 * math.sin(math.pi * i / 8), .06 * math.cos(math.pi * i / 8)) for i in range(9)], malzeme("sehir", (1, .45, .1), .4, 0, isik=9), k, 24, 180, yer=n(e, b, r + .01))
+    for a, b in zip(c, c[1:]):
+        p, q = Vector(n(*a)), Vector(n(*b)); tup([(p.lerp(q, t / 24)).normalized() * (r + .02 + .42 * math.sin(math.pi * t / 24) * (p - q).length / 3) for t in range(25)], .008, malzeme("bag", (1, .5, .14), .4, 0, isik=1.6), k, kenar=3)
+    tup([(1.98 * math.cos(R(a)), 0, 1.98 * math.sin(R(a))) for a in range(-100, 91, 4)], .06, altin(), k); [torna([(0, -.12), (.1, -.12), (.1, .12), (0, .12)], altin(), k, 48, yer=(0, 0, z)) for z in (1.86, -1.86)]
+    torna([(0, -.05), (1.1, -.05), (1.1, .06), (.95, .16), (.4, .24), (.16, .42), (.12, .62), (0, .62)], altin(), g, 128, 30, yer=(-.35, 0, 0)); return g
+
+def rapor(ust):                                                                 # süs tablosu: kabartma satırlar ve çubuklar
+    g = bos(ust=ust); kutu((3.35, .16, 4.35), altin(), g, (0, .03, 2.17), .06); kutu((3.2, .16, 4.2), lake(), g, (0, -.03, 2.17), .06); y = -.125; k = lambda x, z, a, b, m: kutu((a, .05, b), m, g, (x, y, z), .012, 3)
+    k(-.62, 3.88, 1.5, .14, altin()); k(-.87, 3.6, 1., .07, altin_koyu())
+    for i, h in enumerate((.5, .72, .62, .95, 1.15, 1.45)): k(-1.2 + i * .48, 1.75 + h / 2, .27, h, altin() if i == 5 else altin_mat())
+    k(0, 1.72, 2.75, .03, altin())
+    for i, w in enumerate((2.7, 2.7, 1.9)): k(-1.35 + w / 2, 1.32 - i * .26, w, .06, altin_koyu())
+    para(g, (1.12, y - .02, .52), (90, 0, 0), .33, .08, "%"); return g
+
+def ok(ust, yon=1):
+    p = [Vector(a) for a in ((-3.3, -1.55), (-1.45, .05), (-.35, -.75), (1.55, 1.2))]; k = .23; u, a = [], []
+    for i, q in enumerate(p):
+        d1 = (q - p[i - 1]).normalized() if i else None; d2 = (p[i + 1] - q).normalized() if i < 3 else None; t = (d1 + d2).normalized() if d1 and d2 else d1 or d2; n = Vector((-t.y, t.x)); m = k / (n.dot(Vector((-(d1 or d2).y, (d1 or d2).x)))); u.append(q + n * m); a.append(q - n * m)
+    d = (p[3] - p[2]).normalized(); n = Vector((-d.y, d.x)); c = u + [p[3] + n * .68, p[3] + d * 1.15, p[3] - n * .68] + a[::-1]; c = [(q.x, q.y * yon) for q in c]
+    o = kalip(c if yon < 0 else c[::-1], .5, .07, altin(), ust); o.rotation_euler.x = R(90); return o
+
+def teker(ust):                                                                 # ekseni y; jant ve lastik
+    g = bos(don=(90, 0, 0), ust=ust); r = 2.0; torna([(1.42, -.42), (1.55, -.5), (1.85, -.5), (1.98, -.4), (r, -.25), (r, .25), (1.98, .4), (1.85, .5), (1.55, .5), (1.42, .42)], kaucuk(), g, 240, 40, lambda j, q, z: -.014 if q > 1.97 and j % 4 < 1 else 0)
+    torna([(1.3, -.4), (1.46, -.42), (1.5, -.5), (1.44, -.53), (1.34, -.5), (1.28, -.3), (1.26, .5), (1.34, .53), (1.44, .53), (1.5, .5), (1.46, .42), (1.3, .38)], altin(), g, 200, 40); torna([(0, .5), (.17, .5), (.2, .46), (.36, .42), (.4, .34), (.4, 0), (0, 0)], altin(), g, 96)
+    for i in range(10):
+        for d in (-6, 6): o = kalip([(.3, -.07), (1.34, -.045), (1.34, .045), (.3, .07)], .1, .03, altin(), g, .36); o.rotation_euler.z = R(36 * i + d)
+    for i in range(5): torna([(0, .46), (.045, .46), (.05, .4)], lake(), g, 6, yer=(.27 * math.cos(R(72 * i)), .27 * math.sin(R(72 * i)), 0))
+    torna([(.36, .12), (1.02, .12), (1.02, .02), (.36, .02)], altin_koyu(), g, 200); return g
+
+def disli(ust, yer, r, dis, m, don=0., kalin=.5):
+    g = bos(yer, (90, 0, 0), ust=ust); p = []
+    for i in range(dis):
+        for a, q in ((-.30, r - .16), (-.20, r + .16), (.20, r + .16), (.30, r - .16)): t = 2 * math.pi * (i + a) / dis + R(don); p.append((q * math.cos(t), q * math.sin(t)))
+    kalip(p, kalin * .8, .04, m, g); torna([(0, kalin * .5), (.2, kalin * .5), (.22, kalin * .75), (.36, kalin * .75), (.4, kalin * .55), (.42, 0)], altin(), g, 96)
+    torna([(r - .42, kalin * .4), (r - .4, kalin * .56), (r - .3, kalin * .56), (r - .27, kalin * .4)], altin_mat(), g, 200)
+    for i in range(6): a = R(60 * i + don); torna([(0, kalin * .49), ((r - .2) * .17, kalin * .49), ((r - .2) * .17, 0)], kaucuk() if m.name != "lake" else altin_koyu(), g, 64, yer=((r * .5 + .02) * math.cos(a), (r * .5 + .02) * math.sin(a), 0))
+    return g
+
+def altin_mumlar(ust, tohum, adet, egim, en=.62):                               # yükselen altın, düşen siyah lake; süstür
+    s = random.Random(tohum); y = 0.; f = [s.gauss(0, .42) for _ in range(adet)]; f = [a - sum(f) / adet + egim for a in f]      # toplam yükseliş = adet × egim
+    for i in range(adet):
+        d = f[i]; k = max(abs(d), .16); x = (i - adet / 2) * en; kutu((en * .62, en * .62, k), altin() if d > 0 else lake(), ust, (x, 0, y + d / 2), .035); tup([(x, 0, y + d / 2 - k / 2 - s.uniform(.1, .4)), (x, 0, y + d / 2 + k / 2 + s.uniform(.1, .4))], .028, altin(), ust); y += d
 
 
 # ------------------------------------------------------------------ stüdyo
@@ -291,6 +449,83 @@ def not2():
 
 def not3():
     studyo(1.15); buyutec(bos((1.75, 0, -1.55), (0, 24, -24), 1.28)); mumlar(bos((0, 13, -3), olcek=1.7), 23, 24, .5, .05, 1.0); isiltilar(15, 16, ((-7, 7), (12, 20), (-6, 0))); kamera(.06, odak=(1.4, -.4, -2), yukseklik=2)
+
+arka = lambda t, a=14: isiltilar(t, a, ((-7, 7), (12, 20), (-4, -.5)))
+
+def borsa1():
+    studyo(1.1, on=.5); zemin(-4.1); g = bos((.2, .6, -3.1), (0, 0, 26), 1.0); altin_mumlar(g, 12, 9, .34, .8); mumlar(bos((0, 15, -4.2), olcek=1.5), 9, 24, .52, .03, 1.1); arka(3, 10); kamera(.1, odak=(-.2, 0, -2.2), yukseklik=8, kayma=-.07)
+
+def borsa2():
+    studyo(1.1, on=.8); zemin(-4.1); ok(bos((-.05, .3, -1.75), (-11, 0, 16), 1.0)); mumlar(bos((0, 14, -4.3), olcek=1.5), 33, 24, .52, .06, 1.2); kamera(.09, odak=(.4, 0, -1.5), yukseklik=6, kayma=-.07)
+
+def borsa3():
+    studyo(1.1, on=.8); zemin(-4.1); ok(bos((-.05, .3, -1.75), (-11, 0, 16), 1.0), -1); mumlar(bos((0, 14, -3.4), olcek=1.5), 7, 24, .52, -.04, 1.2); kamera(.09, odak=(.4, 0, -1.8), yukseklik=6, kayma=-.07)
+
+def doviz1():
+    studyo(1.1, on=.6); zemin(-4.2); para(None, (-1.25, .5, -2.3), (76, 0, 9), 1.85, .32, "$"); para(None, (1.7, -.9, -2.72), (74, 0, 20), 1.45, .27, "€"); deste(3.4, 5, 15, .9, .19, -4.2, "$"); deste(-3.4, 7, 21, .9, .19, -4.2, "€"); arka(8); kamera(.08, odak=(0, -.6, -2.3), yukseklik=7, kayma=-.07)
+
+def doviz2():
+    studyo(1.15, .8, on=.35); zemin(-4.2); para(None, (1.0, 0, -2.0), (79, 0, 9), 2.15, .36, "₺"); deste(-2.5, .4, 7, .78, .17, -4.2); deste(-1.2, -1.5, 3, .7, .15, -4.2); mumlar(bos((0, 16, -3.7), olcek=1.5), 41, 24, .52, .02, 1.1); kamera(.07, odak=(.6, -.7, -2), yukseklik=7, kayma=-.07)
+
+def kripto1():
+    studyo(1.2, .8, on=.35); zemin(-4.2); para(None, (-.8, 0, -2.0), (79, 0, 9), 2.15, .36, "₿"); deste(2.5, .6, 8, .8, .17, -4.2, "₿"); mumlar(bos((0, 16, -4.0), olcek=1.5), 52, 24, .52, .04, 1.2); kamera(.07, odak=(-.5, -.7, -2), yukseklik=7, kayma=-.07)
+
+def faiz1():
+    studyo(1.15, on=.7); zemin(-4.1); yazi("%", 6.5, .42, altin(), None, (.6, .2, -1.75), (79, 0, 17), 700, .09); deste(-2.9, 1.6, 6, .72, .15, -4.1); arka(19, 18); kamera(.08, odak=(.2, -.4, -2), yukseklik=7, kayma=-.07)
+
+def banka1():
+    studyo(1.1, on=.7); zemin(-4.1); banka(bos((.2, .6, -4.1), (0, 0, -24), 1.02)); arka(23, 20); kamera(.1, odak=(-.4, -1, -2.2), yukseklik=7, kayma=-.07)
+
+def banka2():
+    studyo(1.1, on=.7); zemin(-4.1); banka(bos((1.5, 1.5, -4.1), (0, 0, 32), 1.05)); deste(-2.7, -1., 8, .7, .15, -4.1); deste(-1.5, -1.8, 4, .7, .15, -4.1); mumlar(bos((-1, 17, -4), olcek=1.5), 61, 24, .52, .03, 1.); kamera(.07, odak=(-.3, -.6, -2.6), yukseklik=9, kayma=-.07)
+
+def konut1():
+    studyo(1.05, on=.6); zemin(-4.1); ev(bos((.9, .5, -3.98), (0, 0, 28), 1.28)); deste(-2.8, -.4, 7, .7, .15, -4.1); deste(-1.75, -1.6, 3, .7, .15, -4.1); arka(27, 18); kamera(.08, odak=(.4, -1, -2.6), yukseklik=11, kayma=-.07)
+
+def sirket1():
+    studyo(1.); zemin(-4.2); [kule(None, (x, y, -4.2), e, b, i, d) for i, (x, y, e, b, d) in enumerate(((.4, 1, 1.5, 4.7, 24), (-1.8, .4, 1.25, 3.3, 24), (2.4, .2, 1.2, 2.7, 24), (-3.6, 4, 1.4, 4., 24), (3.6, 5, 1.5, 4.4, 24), (-.6, 7, 1.5, 4.2, 24)))]; arka(29, 16); kamera(.09, odak=(-.2, 0, -2), yukseklik=9, kayma=-.07)
+
+def sirket2():
+    studyo(1.05, on=.5); zemin(-4.1); rapor(bos((.75, .6, -4.0), (-14, 0, 17), 1.12)); deste(-2.6, -.6, 6, .7, .15, -4.1); arka(31, 16); kamera(.09, odak=(.4, 0, -2), yukseklik=7, kayma=-.07)
+
+def gumus1():
+    studyo(.75, on=1); zemin(-4.1); [kulce(y, (0, 0, d), 1.12, None, gumus(), gumus_mat(), "FINE SILVER") for y, d in (((-1.35, .2, -4.1), 12), ((2.3, .9, -4.1), -8), ((.55, .55, -3.05), 24))]; mumlar(bos((0, 15, -4.3), olcek=1.4), 73, 24, .52, -.05, 1.2); arka(33, 12); kamera(.09, odak=(.3, -.6, -2.8), yukseklik=12, kayma=-.07)
+
+def ticaret1():
+    studyo(1.1, on=.8); zemin(-4.1); g = bos((.1, .6, -4.1), (0, 0, 28), .95)
+    for y, m in (((-.95, -.2, 0), altin_mat()), ((-.7, 1.5, 0), lake()), ((2.75, .2, 0), lake()), ((-.6, .05, 1.47), lake()), ((2.4, 1.0, 1.47), altin_mat()), ((-.3, 1.4, 1.47), altin_koyu()), ((.6, .8, 2.94), altin_mat())): konteyner(g, y, m)
+    arka(35, 18); kamera(.09, odak=(0, -1, -2.4), yukseklik=12, kayma=-.07)
+
+def teknoloji1():
+    studyo(1.1, on=.5); zemin(-3.2, .2); cip(bos((.4, .4, -3.2), (0, 0, 33), 1.15)); arka(37, 12); kamera(.07, odak=(.3, -.8, -2.6), yukseklik=30, kayma=-.1)
+
+def ulasim1():
+    studyo(1.1, on=.7); ucak(bos((.1, 0, -1.6), (-22, 16, 30), 1.2)); arka(39, 22); kamera(.09, odak=(-.6, -.6, -1.5), yukseklik=4)
+
+def karar1():
+    studyo(1.1, on=.5); zemin(-4.2); terazi(bos((.3, .4, -4.2), (0, 0, 16), 1.04)); arka(43, 20); kamera(.08, odak=(.2, 0, -2), yukseklik=6, kayma=-.07)
+
+def enerji1():
+    studyo(.8); zemin(-4.2); ampul(bos((.8, .2, -4.2), (0, 0, 20), 1.03)); deste(-2.4, .3, 6, .72, .15, -4.2); deste(-1.2, -1.2, 3, .72, .15, -4.2); arka(45, 18); kamera(.07, odak=(.6, -.4, -2), yukseklik=6, kayma=-.07)
+
+def halkaarz1():
+    studyo(1.1, on=.6); zemin(-4.2); zil(bos((.5, .2, -4.15), (0, 0, 0), 1.07)); deste(-2.7, .5, 6, .72, .15, -4.2); mumlar(bos((0, 16, -5.2), olcek=1.4), 83, 24, .52, -.04, 1.1); kamera(.08, odak=(.4, -1.2, -2.6), yukseklik=5, kayma=-.07)
+
+def enflasyon1():
+    studyo(1.1, on=.6); zemin(-4.2); sepet(bos((.15, .4, -4.2), (0, 0, 26), 1.3)); arka(47, 18); kamera(.08, odak=(0, -.8, -2.2), yukseklik=12, kayma=-.07)
+
+def kuresel1():
+    studyo(1.1); zemin(-4.2); dunya(bos((.4, .3, -4.15), (0, 0, 20), 1.05)); arka(49, 18); mumlar(bos((0, 16, -4.2), olcek=1.5), 91, 24, .52, .01, .9); kamera(.08, odak=(.2, -1.2, -1.8), yukseklik=7, kayma=-.07)
+
+def otomotiv1():
+    studyo(1.3, 1.2, 1.6, on=1.); zemin(-4.2); teker(bos((.6, .3, -1.95), (0, 0, 28), 1.12)); arka(51, 18); kamera(.08, odak=(.5, -.6, -2), yukseklik=6, kayma=-.07)
+
+def sanayi1():
+    studyo(1.1, 1.2, 1.3, on=1.2); g = bos((.1, 0, -1.8), (-8, 4, 20), 1.12); disli(g, (-.9, 0, .1), 1.75, 20, altin()); disli(g, (1.72, 0, -.95), 1.05, 12, lake(), 6); disli(g, (1.95, .75, 1.0), .85, 10, altin_mat(), 9); arka(53, 20); kamera(.08, odak=(-.4, -.4, -1.9), yukseklik=5)
+
+def birikim1():
+    studyo(1.1, on=.4); zemin(-4.2); [deste(-2.75 + i * 1.42, .5 - i * .12, n, .66, .15, -4.2) for i, n in enumerate((4, 9, 15, 22, 29))]; arka(55, 16); kamera(.09, odak=(.6, -.3, -2), yukseklik=8, kayma=-.07)
+
 
 def fon(isiklar):                                                                # kameranın arkasındaki amber geçiş: (x, z, yarıçap, güç), kare birimiyle
     k = bpy.context.scene.camera; U = 70.; o = U / 28; me = bpy.data.meshes.new("f"); me.from_pydata([(-6 * o, -7 * o, 0), (6 * o, -7 * o, 0), (6 * o, 7 * o, 0), (-6 * o, 7 * o, 0)], [], [(0, 1, 2, 3)])

@@ -44,3 +44,29 @@ Kurallar: `[{"path":"","read":"view","write":"owner"},{"path":"state","read":"ow
 Yarıda kesilen çalışma: her çağrı ya tümüyle yazılır ya hiç; sonraki çalışma kaldığı yerden sürer. İki çalışma
 çakışırsa sürüm denetimi (`ifVersion`) geç kalanı reddeder. Toplama başarısızsa `radar/live` yazılmaz, sayfa
 "Veriler güncel değil" uyarısı verir.
+
+## Carousel Stüdyosu
+
+Radardan ayrı, yalnızca sahibinin gördüğü ikinci bir artifact (`carousel/studyo/`). Radar herkese açık olabildiği
+için taslaklar ve marka dosyaları oraya konmaz.
+
+- **Sabah taslakları:** 08:30'dan sonraki ilk çalışmada, en az 3 kaynaklı haberlerden Claude'un seçtiği 3 tanesi.
+- **İstek üzerine:** "Günün haberleri" sekmesinde her haberin yanında "Carousel yap"; metni sayfanın kendisi Claude'a yazdırır.
+- **Sayı denetimi:** kaynak haberlerde geçmeyen sayı taşıyan sabah taslağı reddedilir, düzenleyicide uyarı çıkar
+  (`app/artifact/carousel.py` ve `cizim.js` aynı kuralı uygular).
+- **Metin kuralları, sahneler, sınırlar:** ikisi için ortak, `carousel/studyo/kurallar.json`.
+- **Çizim:** sayfa kareyi 1600×2000 tuvale çizer; görseller önceden Blender ile üretilir (`carousel/nesneler.py`).
+
+| Yol | İçerik |
+|---|---|
+| `gundem/bugun` | son 24 saatin ilk 30 olayı, haberleri, `taslak_gunu`, `yapilan` |
+| `taslak/<gün>-<olay>[-sabah]` | taslak: kareler, açıklama, etiketler, kaynak haberler |
+
+Kural: `[{"path":"","read":"admin","write":"admin"}]`
+
+Göreve `gundem` koleksiyonu da dosya olarak verilirse `calistir`, radar çağrılarından sonra `STÜDYO ÇAĞRISI` basar.
+Taslak günüyse önce `CAROUSEL GEREKLİ` der; Claude `carousel.json` yazar, `scripts/artifact.sh carousel` denetleyip
+çağrıyı basar. Stüdyodaki bir hata radarı durdurmaz.
+
+Yeni sahne eklemek: `nesneler.py`'ye sahne yaz, çiz, `kurallar.json`'a ekle, `python carousel/studyo/topla.py` ile
+dosyaları topla, artifact'i güncelle.

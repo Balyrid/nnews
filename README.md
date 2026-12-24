@@ -324,7 +324,7 @@ config/
 tests/
 ```
 
-## Carousel (örnek aşamasında)
+## Carousel
 
 Bir haberden Instagram için 1080×1350 kareler çizer. Metin `carousel/*.json` dosyasında, düzen `sablon.html` içinde, 3D arka plan `sahne.js` içindedir. JSON'daki `nesne` alanı konunun 3D nesnesini seçer (şimdilik `pompa` ve `altin`); yeni konu `sahne.js` içindeki `NESNE`'ye bir işlev eklenerek gelir. En az 4, en çok 6 kare.
 
@@ -336,7 +336,7 @@ Playwright gerekir. Henüz saatlik göreve bağlı değildir.
 
 ### Gerçekçi 3D sahneler
 
-`carousel/nesneler.py` Blender Cycles ile altın nesneler çizer: pompa tabancası, külçe, madeni para, varil, kum saati, büyüteç ve takvim küpleri. Ekran kartı gerekmez, Python 3.13 ister.
+`carousel/nesneler.py` Blender Cycles ile 35 sahnelik bir altın nesne kitaplığı çizer: pompa, külçe, para, varil, banka, ev, sepet, küre, çip, uçak ve diğerleri. Ekran kartı gerekmez, Python 3.13 ister.
 
 ```bash
 uv venv -p 3.13 .venv-blender && uv pip install -p .venv-blender/bin/python bpy==5.3.1
@@ -344,3 +344,5 @@ uv venv -p 3.13 .venv-blender && uv pip install -p .venv-blender/bin/python bpy=
 ```
 
 Nesnelerin üstündeki yazılar için `carousel/marka/` klasöründe Poppins'in `poppins-latin{,-ext}-{500,700}-normal.woff2` dosyaları bulunmalıdır (`@fontsource/poppins` paketi). Logo, marka şablonu ve paylaşım taslakları da o klasördedir ve depoya girmez.
+
+Bu sahneleri kullanan otomatik sistem için: [Carousel Stüdyosu](docs/artifact.md#carousel-stüdyosu).
