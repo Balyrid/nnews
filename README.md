@@ -333,3 +333,14 @@ node carousel/ciz.js carousel/benzin.json data/carousel/benzin
 ```
 
 Playwright gerekir. Henüz saatlik göreve bağlı değildir.
+
+### Gerçekçi 3D sahneler
+
+`carousel/nesneler.py` Blender Cycles ile altın nesneler çizer: pompa tabancası, külçe, madeni para, varil, kum saati, büyüteç ve takvim küpleri. Ekran kartı gerekmez, Python 3.13 ister.
+
+```bash
+uv venv -p 3.13 .venv-blender && uv pip install -p .venv-blender/bin/python bpy==5.3.1
+.venv-blender/bin/python carousel/nesneler.py benzin1 data/carousel/marka/sahne/benzin1.png 1200 72
+```
+
+Nesnelerin üstündeki yazılar için `carousel/marka/` klasöründe Poppins'in `poppins-latin{,-ext}-{500,700}-normal.woff2` dosyaları bulunmalıdır (`@fontsource/poppins` paketi). Logo, marka şablonu ve paylaşım taslakları da o klasördedir ve depoya girmez.
