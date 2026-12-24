@@ -14,9 +14,9 @@ from pathlib import Path
 from ..settings import ROOT
 
 PYTHON = ROOT / ".venv-blender" / "bin" / "python"       # scripts/artifact.sh kurar
-PREVIEW, FINAL = (400, 24), (1200, 64)                   # genişlik, örnek
+PREVIEW, FINAL = (400, 24), (1200, 48)                   # genişlik, örnek
 MAX_BYTES = 900_000
-TIMEOUT = 280
+TIMEOUT = 270                                            # iki tur, komutun 10 dakikalık sınırına sığar
 
 
 def prompt(drafts: list[dict], rules: dict, folder: Path) -> str:
