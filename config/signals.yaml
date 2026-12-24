@@ -10,10 +10,13 @@ google_trends:
   backend: trendspy
   geo: TR
   interest_refresh_minutes: 120
-  timeframe: "now 7-d"        # saatlik veri; son `recent_hours` saat, öncesinin ortalamasıyla kıyaslanır
+  timeframe: "now 7-d"        # saatlik veri; son `recent_hours` saat, önceki günlerin aynı saatleriyle kıyaslanır
   recent_hours: 6
-  request_delay_seconds: 5    # Trends istekleri arası bekleme (hız sınırı)
-  keywords: [dolar, euro, altın, faiz, enflasyon, borsa, BIST]
+  request_delay_seconds: 10   # Trends istekleri arası bekleme (hız sınırı)
+  keywords: [dolar, euro, altın, faiz, enflasyon, borsa, BIST, benzin, motorin, gram altın, gümüş, bitcoin,
+             asgari ücret, kredi, halka arz]
+  # Ek almış hâli başka anlama gelen kelimeler yalnızca aynen eşleşir ("altında" altın haberi değildir)
+  exact_keywords: [altın, gram altın]
   max_tickers: 10             # ayrıca o günün en çok olayda geçen hisse kodları sorgulanır
   # Bir olayın, trend aramasıyla eşleşmesi için arama kelimelerinin bu oranı olay metninde geçmeli
   min_term_match: 0.6

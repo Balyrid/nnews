@@ -138,13 +138,13 @@ normalize edilir, puan ağırlıklı ortalamadır.
 
 **Google Trends** iki yoldan gelir:
 1. *Trending Now*: Google'ın resmî TR RSS'i (`trends.google.com/trending/rss?geo=TR`). Aramanın
-   kelimeleri olay başlıklarında geçiyorsa ya da aramaya bağlı haber başlıkları olayın bir haberiyle
-   örtüşüyorsa eşleşir. Değer arama hacmine göre: 100+ → 0.4, 10K+ → 0.8, 100K+ → 1.
-2. *İlgi sıçraması*: `trendspy` ile anahtar kelimeler (dolar, euro, altın, faiz, enflasyon, borsa,
-   BIST) ve günün en çok geçen hisse kodları için son 6 saatin ilgisi / önceki 7 günün ortalaması.
+   ayırt edici bir kelimesi olay başlıklarında geçmelidir; "satın alıyor", "ne zaman", tarih gibi genel
+   sözler sayılmaz. Aramaya bağlı haber başlıkları da olayın bir haberiyle örtüşüyorsa tam değer alır. Değer arama hacmine göre: 100+ → 0.4, 10K+ → 0.8, 100K+ → 1.
+2. *İlgi sıçraması*: `trendspy` ile anahtar kelimeler (`config/signals.yaml` → `keywords`)
+   ve günün en çok geçen hisse kodları için son 6 saatin ilgisi / önceki günlerin aynı saatleri.
    1x → 0, 2x → 0.5, ≥3x → 1. Hisse kodu yalnızca o hisseyi içeren olaylarla eşleşir; "HEDEF" gibi
    sıradan kelime olan (`bist_companies.csv`'de belirsiz işaretli) kodlar sorgulanmaz. Sonuçlar
-   2 saat önbellekte tutulur, istekler arasında 5 sn beklenir. (`trendspy`'nin `trending_now`
+   2 saat önbellekte tutulur, istekler arasında 10 sn beklenir. (`trendspy`'nin `trending_now`
    fonksiyonu bozuk olduğu için Trending Now verisi resmî RSS'ten alınır.) Resmî Google Trends API
    (alfa) için iskelet: `app/signals/trends_backends.py` → `OfficialTrendsBackend`.
 

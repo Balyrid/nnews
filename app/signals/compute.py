@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import ArticleRow, EventRow, PopularItem, TrendInterest, TrendingSearch, WikiTopView
-from ..textfeat import fold, key_terms, normalize_title, overlap
+from ..textfeat import STOPWORDS, fold, key_terms, normalize_title, overlap
 from .text import DocFreq, signal_tokens
 
 
@@ -33,6 +33,26 @@ class EventText:
 
 
 _DATE_PAGE = re.compile(r"^\d{1,2}_(ocak|subat|mart|nisan|mayis|haziran|temmuz|agustos|eylul|ekim|kasim|aralik)$|^\d{4}$")
+
+
+# Bir aramayı ayırt etmeyen sözler (katlanmış, ilk 5 harf): "satın alıyor", "ne zaman", "31 aralık yarım gün mü"
+_GENERIC = frozenset(w[:5] for w in STOPWORDS) | frozenset("""
+satin aliyo aldi alaca alim alimi satis satti zaman hangi kac kim kimdi nerede nasil mi mu tarih tarihi
+haber sonuc durum yarim yari tatil tatili bugun yarin dun hakki geldi geliy verdi veriy yapti yapil turki sirke
+sirket gunde takvi fiyat
+""".split())
+
+
+def specific(tokens: frozenset[str]) -> frozenset[str]:
+    """Yalnızca konuyu gerçekten belirten sözler: sayılar ve genel sözler çıkar."""
+    return frozenset(t for t in tokens if t[:5] not in _GENERIC and not t.isdigit())
+
+
+def mentions(keyword: frozenset[str], title: frozenset[str], exact: bool) -> bool:
+    """İzlenen kelime başlıkta geçiyor mu? Kısa ek kabul edilir (benzin → benzine); `exact` ise edilmez (altın ≠ altında)."""
+    def hit(k: str) -> bool:
+        return k in title or (not exact and any(w.startswith(k) and len(w) - len(k) <= 3 for w in title))
+    return bool(keyword) and all(hit(k) for k in keyword)
 
 
 def _is_code(tok: str) -> bool:
@@ -66,8 +86,8 @@ class SignalComputer:
         since = (self.now - timedelta(hours=float(g.get("trending_lookback_hours", 24)))).replace(tzinfo=None)
         for r in self.s.scalars(select(TrendingSearch).where(TrendingSearch.last_seen >= since)):
             toks = signal_tokens(r.keyword)
-            if toks:
-                self.trending.append((r, toks, [key_terms(t) for t in r.news_titles or []]))
+            if specific(toks):
+                self.trending.append((r, toks, [specific(key_terms(t)) for t in r.news_titles or []]))
 
     def _load_interest(self) -> None:
         g = self.cfg.get("google_trends", {}) or {}
@@ -131,7 +151,7 @@ class SignalComputer:
             urls={a.url for a in members},
             source_titles={(a.source, normalize_title(a.title)) for a in members},
             tokens=frozenset(toks),
-            title_terms=[key_terms(t) for t in titles],
+            title_terms=[specific(key_terms(t)) for t in titles],
             tickers=list(ev.tickers or []),
         )
 
@@ -162,6 +182,7 @@ class SignalComputer:
         frac = len(hit) / len(kw_tokens)
         if frac < min_frac:
             return 0.0
+        hit = specific(hit)
         if len(hit) >= 2 or self.df.distinctive(hit, max_df):
             return frac
         return 0.0
@@ -172,11 +193,13 @@ class SignalComputer:
             return None
         min_frac = float(g.get("min_term_match", 0.6))
         max_df = float(g.get("max_token_df", 0.03))
+        exact = set(g.get("exact_keywords") or [])
         best: dict | None = None
         for row, toks, news_terms in self.trending:
             frac = self._matches(toks, et, min_frac, max_df)
-            strong = any(len(nt & tt) >= 2 and overlap(nt, tt) >= 0.5
-                         for nt in news_terms for tt in et.title_terms)
+            # Aramanın kendisi haberde geçmiyorsa, başlıkların benzemesi tek başına yetmez
+            strong = bool(self.df.distinctive(specific(toks & et.tokens), max_df)) and any(
+                len(nt & tt) >= 2 and overlap(nt, tt) >= 0.5 for nt in news_terms for tt in et.title_terms)
             if not frac and not strong:
                 continue
             vol = _clip(math.log10(max(row.traffic, 10)) / 5)  # 100+ → 0.4, 10K+ → 0.8, 100K+ → 1
@@ -191,7 +214,7 @@ class SignalComputer:
                     continue
             else:
                 kt = signal_tokens(kw, stem=0)
-                share = sum(1 for tw in et.title_words if kt and kt <= tw) / len(et.title_words)
+                share = sum(mentions(kt, tw, kw in exact) for tw in et.title_words) / len(et.title_words)
                 if share < 0.5:
                     continue
             val = _clip((row.ratio - 1) / 2)  # ilgi 1x → 0, 2x → 0.5, ≥3x → 1

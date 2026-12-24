@@ -72,6 +72,20 @@ def parse_trending_rss(content: bytes) -> list[dict]:
     return out
 
 
+def interest_ratio(vals: list[float], recent_n: int) -> tuple[float, float, float | None]:
+    """Son `recent_n` saatin ilgisi, önceki günlerin aynı saatlerinin ortalaması ve oranları.
+    Günün saatine göre doğal iniş çıkış böylece sıçrama sayılmaz. Bir günden kısa seride kalanın ortalaması alınır.
+    Payda en az 1'dir: neredeyse hiç aranmayan bir kodda tek arama sıçrama görünmesin."""
+    recent, older = vals[-recent_n:], vals[:-recent_n]
+    if not recent or not older:
+        return (sum(recent) / len(recent) if recent else 0.0), 0.0, None
+    n = len(vals)
+    same = [vals[i - 24 * d] for i in range(n - len(recent), n) for d in range(1, i // 24 + 1)]
+    base = same or older
+    r, b = sum(recent) / len(recent), sum(base) / len(base)
+    return r, b, r / max(b, 1.0)
+
+
 def parse_popular_html(html: str, base_url: str, selector: str) -> list[tuple[str, str]]:
     tree = LexborHTMLParser(html)
     seen: dict[str, str] = {}
@@ -196,13 +210,10 @@ class SignalRefresher:
             with self.Session.begin() as s:
                 for kw in batch:
                     vals = series.get(kw) or []
-                    recent = vals[-recent_n:] if vals else []
-                    base = vals[:-recent_n] if len(vals) > recent_n else []
-                    r_mean = sum(recent) / len(recent) if recent else 0.0
-                    b_mean = sum(base) / len(base) if base else 0.0
+                    r_mean, b_mean, ratio = interest_ratio(vals, recent_n)
                     row = s.get(TrendInterest, kw) or TrendInterest(keyword=kw)
                     row.fetched_at, row.recent, row.baseline = now, r_mean, b_mean
-                    row.ratio = (r_mean / b_mean) if b_mean > 0 else None
+                    row.ratio = ratio
                     s.merge(row)
             st.interest += len(batch)
 

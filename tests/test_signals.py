@@ -12,7 +12,7 @@ from app.db import ArticleRow, EventRow, PopularItem, TrendInterest, TrendingSea
 from app.scoring import EventFacts, score_event
 from app.signals.compute import compute_signals
 from app.signals.refresh import (
-    SignalRefresher, parse_popular_html, parse_popular_rss, parse_traffic, parse_trending_rss, parse_wiki_top,
+    SignalRefresher, interest_ratio, parse_popular_html, parse_popular_rss, parse_traffic, parse_trending_rss, parse_wiki_top,
 )
 from app.signals.text import signal_tokens
 from tests.conftest import fixture_bytes
@@ -22,7 +22,8 @@ NOW = datetime(2026, 12, 16, 9, tzinfo=timezone.utc)
 CFG = {
     "google_trends": {"enabled": True, "trending_rss": "https://trends.google.com/trending/rss?geo=TR",
                       "keywords": ["altın", "dolar"], "max_tickers": 5, "recent_hours": 2,
-                      "interest_refresh_minutes": 120, "min_term_match": 0.6, "max_token_df": 0.3},
+                      "interest_refresh_minutes": 120, "min_term_match": 0.6, "max_token_df": 0.3,
+                      "exact_keywords": ["altın"]},
     "en_cok_okunan": {"enabled": True, "lookback_hours": 24},
     "wikipedia": {"enabled": True, "project": "tr.wikipedia", "history_days": 3, "max_token_df": 0.3,
                   "min_spike_ratio": 2.0, "ignore_titles": ["Anasayfa", "Türkiye"]},
@@ -155,7 +156,7 @@ def filled(Session):
         for i in range(30):  # belge sıklığı için arka plan başlıkları
             s.add(ArticleRow(id=f"bg{i}", source="x", url=f"https://x.example/{i}", title=f"Piyasa notu {i}",
                              fetched_at=NOW))
-        s.add(TrendingSearch(id="2026-12-16:savas ucagi", keyword="savaş uçağı", traffic=2000,
+        s.add(TrendingSearch(id="2026-12-16:f-35 teslimati", keyword="f-35 teslimatı", traffic=2000,
                              news_titles=["Trump şimdi bekliyor... F-35 ve Türkiye'ye gönderilmeye hazır uçaklar"],
                              first_seen=NOW, last_seen=NOW))
         s.add(TrendInterest(keyword="altın", fetched_at=NOW, recent=30, baseline=10, ratio=3.0))
@@ -177,7 +178,7 @@ def test_compute_signals_matches(filled):
         sig = compute_signals(s, events, CFG, NOW)
 
     f35 = sig[1]
-    assert f35["google_trends"]["detail"]["arama"] == "savaş uçağı"
+    assert f35["google_trends"]["detail"]["arama"] == "f-35 teslimatı"
     assert f35["google_trends"]["detail"]["haber_eslesmesi"] is True
     assert f35["wikipedia"]["detail"]["sayfa"] == "Lockheed_Martin_F-35_Lightning_II"  # F35 kodu ile
     assert f35["wikipedia"]["value"] == pytest.approx(2 / 3, abs=1e-3)  # önceki günlerde yok → taban 1000, 4 kat
@@ -199,6 +200,63 @@ def test_compute_signals_matches(filled):
     assert other["google_trends"] == {"value": 0.0, "detail": {}}
     assert other["wikipedia"]["value"] == 0.0
     assert other["en_cok_okunan"]["value"] == 0.0
+
+
+def _trend(Session, keyword, news, *titles):
+    """Tek bir yükselen arama ve olaylar: her olayın Google Trends ayrıntısı."""
+    with Session.begin() as s:
+        for i, t in enumerate(titles, 1):
+            _event(s, i, t, [("x", t, f"https://x.example/e{i}")])
+        for i in range(60):
+            s.add(ArticleRow(id=f"bg{i}", source="x", url=f"https://x.example/{i}", title=f"Piyasa notu {i}", fetched_at=NOW))
+        s.add(TrendingSearch(id=f"k:{keyword}", keyword=keyword, traffic=1000, news_titles=news, first_seen=NOW, last_seen=NOW))
+    with Session() as s:
+        sig = compute_signals(s, list(s.scalars(select(EventRow).order_by(EventRow.id))), CFG, NOW)
+    return [sig[i].get("google_trends", {"detail": {}})["detail"].get("arama") for i in range(1, len(titles) + 1)]
+
+
+def test_trend_needs_the_searched_word_not_generic_ones(Session):
+    # Gerçek yanlışlar: ortak olan yalnızca "satın alıyor" sözüydü
+    assert _trend(Session, "isviçre", ["Saat&Saat İsviçreli markayı satın alıyor", "Türk firması satın alıyor"],
+                  "Saat&Saat, İsviçreli Maurice Lacroix'yı satın alıyor",
+                  "DMR Unlu Mamuller, Alta Gıda'yı satın alıyor",
+                  "Tesla Alman robotik şirketini satın alıyor") == ["isviçre", None, None]
+
+
+def test_trend_ignores_dates_and_question_words(Session):
+    # Aramanın ayırt edici sözü yok: hiç hesaba katılmaz
+    with Session.begin() as s:
+        s.add(TrendingSearch(id="a", keyword="31 aralık yarım gün mü", traffic=200, first_seen=NOW, last_seen=NOW,
+                             news_titles=["31 Aralık 2026 yarım gün mü, resmî tatil takvimi"]))
+        _event(s, 1, "Dünya borsaları tatil takvimi 31 Aralık 2026", [])
+    with Session() as s:
+        assert "google_trends" not in compute_signals(s, list(s.scalars(select(EventRow))), CFG, NOW)[1]
+
+
+def test_trend_partial_common_word_is_not_a_match(Session):
+    assert _trend(Session, "yarı yıl tatili ne zaman", ["Yarıyıl tatili ne zaman başlıyor"],
+                  "Yarı iletken hisseleri yükseldi", "Ekonomi ve siyaset gündemi 23 Aralık") == [None, None]
+
+
+def test_interest_keyword_accepts_short_suffix(Session):
+    with Session.begin() as s:
+        for i, t in enumerate(["Benzine dev zam", "Gümüşhane'de kar", "Asgari ücrette son durum", "Benzin istasyonu"], 1):
+            _event(s, i, t, [("x", t, f"https://x.example/e{i}")])
+        for kw in ("benzin", "gümüş", "asgari ücret"):
+            s.add(TrendInterest(keyword=kw, fetched_at=NOW, recent=30, baseline=10, ratio=3.0))
+    with Session() as s:
+        sig = compute_signals(s, list(s.scalars(select(EventRow).order_by(EventRow.id))), CFG, NOW)
+    assert [sig[i]["google_trends"]["detail"].get("kelime") for i in range(1, 5)] == ["benzin", None, "asgari ücret", "benzin"]
+
+
+def test_interest_ratio_compares_same_hours():
+    day = [0] * 8 + [40] * 16                       # gece kimse aramıyor, gündüz 40
+    week = day * 7
+    assert interest_ratio(week + day[:10], 2)[2] == pytest.approx(1.0)      # sabah 9-10: olağan
+    assert interest_ratio(week + day[:8] + [80, 80], 2)[2] == pytest.approx(2.0)
+    assert interest_ratio([0] * 100 + [0, 1], 2)[2] == pytest.approx(0.5)   # tek arama sıçrama değil
+    assert interest_ratio([10, 10, 30, 30], 2) == (30, 10, 3.0)             # kısa seri
+    assert interest_ratio([], 2)[2] is None
 
 
 def test_compute_signals_without_data(Session):
