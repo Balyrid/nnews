@@ -2,21 +2,25 @@
 <html lang="tr"><head><meta charset="utf-8"><title>Carousel şablonu</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&display=swap">
 <style>
-/* Her kare 1080×1350. saat.jpg ve delik.jpg iki kare genişliğindedir: kapak ikinciye, beşinci altıncıya taşar. */
+/* Her kare 1080×1350. Arka planı sahne.js çizer: konunun nesnesi, karelerden geçen şerit ve kara delik. */
 * { box-sizing: border-box; margin: 0 }
 body { background: #222; display: flex; gap: 40px; width: max-content; font-family: "Schibsted Grotesk", Arial, sans-serif }
-.k { width: 1080px; height: 1350px; position: relative; overflow: hidden; background: #000 no-repeat; background-size: 2160px 1350px; color: #F4F4F4; padding: 84px 80px; display: flex; flex-direction: column; font-size: 42px; line-height: 1.3; letter-spacing: -.01em }
+.k { width: 1080px; height: 1350px; position: relative; overflow: hidden; background: #000; color: #F4F4F4; padding: 84px 80px; display: flex; flex-direction: column; font-size: 42px; line-height: 1.3; letter-spacing: -.01em }
 h1 { font-weight: 600; font-size: 150px; line-height: .95; letter-spacing: -.045em; text-wrap: balance }
 h2 { font-weight: 600; font-size: 92px; line-height: 1; letter-spacing: -.04em; text-wrap: balance }
 .s { color: #A9ADAE }
 .imza { display: flex; justify-content: space-between; margin-top: 56px; font-size: 34px; color: #A9ADAE }
-.kapak, .rakam { justify-content: flex-end; background-image: linear-gradient(transparent 50%, rgb(0 0 0 / .85) 68%, #000 84%), url(saat.jpg); background-size: 1080px 1350px, 2160px 1350px }
+.k > * { position: relative }
+.k > canvas { position: absolute; inset: 0; width: 1080px; height: 1350px }
+.kapak, .rakam { justify-content: flex-end }
 .kapak { padding-bottom: 60px }
 .kapak p { margin-top: 30px; font-size: 48px }
-.rakam { background-position: 0 0, -1080px 0 }
 .rakam p { font-size: 52px }
 .dev { font-weight: 600; font-size: 315px; line-height: .86; letter-spacing: -.04em; margin: 30px 0 44px -14px; white-space: nowrap }
 .dev small { font-size: .3em; letter-spacing: -.03em; font-weight: 500; margin-left: .18em }
+/* grafiğin arkasındaki şerit veri çizgisi sanılmasın diye söner, kenarlarda komşu kareyle eşitlenir */
+.cizgiler::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, transparent, rgb(0 0 0 / .68) 16% 84%, transparent) }
+.cizgiler > :not(canvas) { z-index: 2 }
 .cizgiler h2 + p { margin-top: 24px }
 .saha { flex: 1; display: grid; grid-template-columns: 1fr 1fr; margin-top: 40px }
 .sut { position: relative; display: flex; flex-direction: column; justify-content: flex-end; padding-left: 44px }
@@ -27,15 +31,13 @@ h2 { font-weight: 600; font-size: 92px; line-height: 1; letter-spacing: -.04em; 
 .cubuk i { width: 12px; height: 176px }
 .cubuk + p { margin-top: 28px }
 .depo .dev { margin-top: auto; font-size: 300px }
-.liste { background-image: url(delik.jpg) }
-.kaynaklar { background-image: url(delik.jpg); background-position: -1080px 0 }
 .liste ol { list-style: none; padding: 0; margin: 40px 0 28px; font-size: 68px; line-height: 1.24; font-weight: 500; letter-spacing: -.03em }
 .kaynaklar h2 { font-size: 80px }
 .kaynaklar dl { display: grid; grid-template-columns: 285px 1fr; gap: 18px 30px; margin-top: 40px; font-size: 41px; line-height: 1.25 }
 .kaynaklar dt { font-weight: 600 }
 .kaynaklar dd { color: #D5D8D8 }
-.kaynaklar .not { margin-top: 34px; font-size: 32px; color: #A9ADAE }
-</style></head><body><script>
+.kaynaklar .not { margin-top: 34px; font-size: 32px; color: #D5D8D8 }
+</style></head><body><script src="../artifact/three.min.js"></script><script src="sahne.js"></script><script>
 "use strict";
 /* Metin JSON'dan gelir ve yalnızca textContent ile yazılır. Yeni bir kare türü için TUR'a bir işlev eklemek yeter. */
 const el = (t, c, ...k) => { const e = document.createElement(t); if (c) e.className = c; e.append(...k); return e; };
@@ -52,5 +54,8 @@ const TUR = {
   liste: k => [el("h2", "", k.baslik), el("ol", "", ...k.maddeler.map(m => el("li", "", m))), el("p", "s", k.alt)],
   kaynaklar: k => [el("h2", "", k.baslik), el("dl", "", ...k.maddeler.flatMap(([a, b]) => [el("dt", "", a), el("dd", "", b)])), el("p", "not", k.alt)],
 };
-window.ciz = d => document.body.replaceChildren(...d.kareler.map(k => el("section", `k ${k.tur}`, ...TUR[k.tur](k, d))));
+window.ciz = async d => {
+  const arka = await sahneKur(d.nesne, d.kareler.length);
+  document.body.replaceChildren(...d.kareler.map((k, i) => el("section", `k ${k.tur}`, arka[i], ...TUR[k.tur](k, d))));
+};
 </script></body></html>

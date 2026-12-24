@@ -323,3 +323,13 @@ config/
   bist_companies.csv  hisse kodu sözlüğü
 tests/
 ```
+
+## Carousel (örnek aşamasında)
+
+Bir haberden Instagram için 1080×1350 kareler çizer. Metin `carousel/*.json` dosyasında, düzen `sablon.html` içinde, 3D arka plan `sahne.js` içindedir. JSON'daki `nesne` alanı konunun 3D nesnesini seçer (şimdilik `pompa` ve `altin`); yeni konu `sahne.js` içindeki `NESNE`'ye bir işlev eklenerek gelir. En az 4, en çok 6 kare.
+
+```bash
+node carousel/ciz.js carousel/benzin.json data/carousel/benzin
+```
+
+Playwright gerekir. Henüz saatlik göreve bağlı değildir.

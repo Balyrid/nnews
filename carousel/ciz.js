@@ -15,12 +15,13 @@ async function yerelYazi(p, klasor) {
 // Karenin güvenli alanından taşan öğeler: uzun başlık ya da rakam sığmadıysa burada görünür
 const tasanlar = () => [...document.querySelectorAll(".k")].map(k => {
   const s = k.getBoundingClientRect();
-  return [...k.querySelectorAll("*")].filter(e => { const r = e.getBoundingClientRect(); return r.right > s.right - 40 || r.left < s.left + 40 || r.bottom > s.bottom - 40 || r.top < s.top + 40; }).map(e => `${e.tagName}: ${e.textContent.slice(0, 30)}`);
+  return [...k.querySelectorAll(":scope > :not(canvas), :scope > :not(canvas) *")].filter(e => { const r = e.getBoundingClientRect(); return r.right > s.right - 40 || r.left < s.left + 40 || r.bottom > s.bottom - 40 || r.top < s.top + 40; }).map(e => `${e.tagName}: ${e.textContent.slice(0, 30)}`);
 });
 
 (async () => {
-  const [, , veri, cikti] = process.argv, d = JSON.parse(fs.readFileSync(veri, "utf8")), b = await chromium.launch();
+  const [, , veri, cikti] = process.argv, d = JSON.parse(fs.readFileSync(veri, "utf8")), b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--allow-file-access-from-files"] });
   const p = await b.newPage({ viewport: { width: 6800, height: 1350 } });
+  p.on("pageerror", e => console.log("HATA", e.message)); p.on("console", m => m.type() === "error" && console.log("HATA", m.text().slice(0, 600)));
   if (process.env.YAZI) await yerelYazi(p, process.env.YAZI);
   await p.goto("file://" + path.resolve(__dirname, "sablon.html"));
   await p.evaluate(d => ciz(d), d);
