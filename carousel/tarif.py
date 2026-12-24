@@ -68,7 +68,7 @@ def kalip(k, m, u):
         q = c.splines.new("POLY"); q.points.add(len(y) - 1); q.use_cyclic_u = True
         for a, b in zip(q.points, y): a.co = (*b[:2], 0, 1)
     return N.orgu(N.ekle(c, m, u))
-def yazi(k, m, u): return agli(N.yazi("".join(h for h in str(k.get("metin", "₺"))[:14] if h.isprintable()), s(k.get("boy"), 1, .05) * 1.0, s(k.get("derin"), .08, .005) / 2, m, u))
+def yazi(k, m, u): return agli(N.yazi("".join(h for h in str(k.get("metin", "₺"))[:14] if h.isprintable()), s(k.get("boy"), 1, .05) * 1.0, s(k.get("derin"), .08, .005) / 2, m, u, pah=min(.012, s(k.get("boy"), 1, .05) * .01)))
 def para(k, m, u): return N.para(u, r=s(k.get("r"), .6, .05), k=s(k.get("h"), .13, .01), simge=k.get("simge") if k.get("simge") in SIMGE else None, m=m)
 def deste(k, m, u): r = s(k.get("r"), .6, .05); return N.deste(0, 0, round(s(k.get("adet"), 5, 1, 24)), r, r * .21, 0, k.get("simge") if k.get("simge") in SIMGE else None, u)
 BICIM = {"kutu": kutu, "silindir": silindir, "kure": kure, "halka": halka, "torna": torna, "tup": tup, "kalip": kalip, "yazi": yazi, "para": para, "deste": deste}
