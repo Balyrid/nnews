@@ -151,10 +151,19 @@ details li { padding: .4rem 0 }
 .event h1 { font-size: clamp(2rem, 4.8vw, 3.75rem); letter-spacing: -.035em; line-height: 1.04; margin-top: 1rem }
 .event header > .n { font-size: clamp(3rem, 7vw, 5rem); color: var(--accent) }
 .event header .muted { margin-top: 1.25rem }
-.parts li { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 3rem; gap: 0 1.5rem; padding: .625rem 0 }
-.parts li > :nth-child(3) { text-align: right; font-variant-numeric: tabular-nums }
+.parts li { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 5.5rem; gap: 0 1.5rem; padding: .625rem 0 }
+.parts li > :nth-child(3) { text-align: right }
 .parts i { grid-column: 2; height: 2px; margin-top: .5rem; background: var(--ink) }
 .parts .sum { font-weight: 600 }
+.parts .muted { font-weight: 400 }
+.calc { font-size: .9375rem; margin-top: .5rem }
+.calc[open] { margin-bottom: 1rem }
+.calc summary > span { padding: .625rem 0 }
+.lead:has(.calc[open]) { position: static }
+.lead .calc { margin-top: 1.5rem; max-width: 34rem }
+.item .calc .parts li { grid-template-columns: 7.5rem minmax(0, 1fr) 5.5rem }
+.rules li { margin-top: .75rem }
+.rules b { font-weight: 600; display: block }
 .times li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) }
 .times li + li { margin-top: 1.5rem }
 .times time { color: var(--muted); font-size: .9375rem; padding-top: .1rem }
@@ -194,9 +203,9 @@ details li { padding: .4rem 0 }
   .item, .list li { grid-template-columns: 3.25rem minmax(0, 1fr) }
   .n { font-size: 1.5rem }
   .list .n { font-size: 1.25rem }
-  .parts li { grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem }
-  .parts li > .muted { grid-row: 2; grid-column: 1 / -1; font-size: .9375rem }
-  .parts li > .muted:empty { display: none }
+  .parts li, .item .calc .parts li { grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem }
+  .parts li > .muted:nth-child(2) { grid-row: 2; grid-column: 1 / -1; font-size: .9375rem }
+  .parts li > .muted:nth-child(2):empty { display: none }
   .parts i { grid-column: 1 / -1 }
   .times li { grid-template-columns: minmax(0, 1fr) }
   .status thead { display: none }
@@ -340,12 +349,56 @@ function sinyalAciklama(key, b) {
   return key === "site_tiklanma" ? `${num(ham.tiklama)} tıklama` : "";
 }
 
+/* Ağırlıklar config/scoring.yaml'daki gibi; ölçülemeyen sinyalin payı ötekilere dağılır. */
+const WEIGHTS = { kaynak_sayisi: 40, google_trends: 15, en_cok_okunan: 15, wikipedia: 5, site_tiklanma: 5, tazelik: 20 };
+const signalsOf = b => Object.keys(SIGNALS).filter(k => b[k]);
+const enCok = (keys, k) => Math.round(100 * WEIGHTS[k] / keys.reduce((s, x) => s + WEIGHTS[x], 0));
+const katkiOf = (b, k) => Math.min(100, Math.max(0, num(obj(b[k]).katki)));
+
 /* ================================================================ ortak parçalar */
 const chips = list => {
   const ok = arr(list).filter(isTicker);
   return ok.length > 0 && h("ul", { class: "chips", "aria-label": "Hisseler" }, ok.map(t => h("li", null, h("a", { href: `#hisse-${t}` }, t))));
 };
 const score = v => h("span", { class: "n", role: "img", "aria-label": `Etki puanı ${puan(v)} / 100` }, puan(v));
+/* Puan dökümü: her sinyalin katkısı ve alabileceği en çok puan. */
+function parts(b, total, note = x => x) {
+  const keys = signalsOf(b);
+  return h("ul", { class: "parts" }, keys.map(k => {
+    const line = h("i", { "aria-hidden": "true" });
+    line.style.width = `${katkiOf(b, k)}%`;
+    return h("li", null, h("span", null, SIGNALS[k]), h("span", { class: "muted" }, note(sinyalAciklama(k, obj(b[k])), k)),
+      h("span", null, ondalik(katkiOf(b, k)), h("span", { class: "muted" }, ` / ${enCok(keys, k)}`)), line);
+  }), h("li", { class: "sum" }, h("span", null, "Etki puanı"), h("span", { class: "muted" }), h("span", null, ondalik(num(total)), h("span", { class: "muted" }, " / 100"))));
+}
+/* Rapor maddesinde tek satırlık özet, açılınca tam döküm. Süreler rapor saatine göredir. */
+function whyScore(it) {
+  const b = obj(it.score_breakdown), used = signalsOf(b).filter(k => katkiOf(b, k) >= .5).sort((x, y) => katkiOf(b, y) - katkiOf(b, x));
+  return used.length > 0 && h("details", { class: "calc" },
+    h("summary", null, h("span", null, `Neden ${puan(it.score)}? `, used.map(k => `${SIGNALS[k].toLocaleLowerCase("tr-TR").replace("google trends", "Google Trends").replace("vikipedi", "Vikipedi")} ${puan(katkiOf(b, k))}`).join(", "))),
+    parts(b, it.score, (x, k) => {
+      const ham = num(obj(b[k]).ham);
+      if (k === "tazelik") return ham ? x.replace(/^son haber /, "son haber rapordan ") : "rapor saatinde hâlâ haber alıyordu";
+      return k === "kaynak_sayisi" && ham > num(it.n_sources) ? `${x}, rapor saatine kadar olan listede ${num(it.n_sources)}` : x;   // puan olayın bütün kaynaklarını sayar
+    }));
+}
+/* Ölçülerin ne anlama geldiği: raporun başında bir kez. */
+const RULES = {
+  kaynak_sayisi: "Olayı kaç farklı kaynak yazdı. Beş kaynakta dolar.",
+  tazelik: "Son haber ne kadar yeni. Her 8 saatte yarıya iner.",
+  google_trends: "Google'da bu konu normalden çok aranıyor mu.",
+  en_cok_okunan: "Haber, sitelerin en çok okunanlar listesinde mi.",
+  wikipedia: "İlgili Vikipedi sayfasının okunması arttı mı.",
+  site_tiklanma: "Bu sitede ne kadar tıklandı.",
+};
+function howScored(r) {
+  const first = arr(r.items).map(i => obj(obj(i).score_breakdown)).find(b => signalsOf(b).length);
+  if (!first) return false;
+  const keys = signalsOf(first).sort((a, b) => WEIGHTS[b] - WEIGHTS[a]);
+  return h("details", { class: "calc" }, h("summary", null, "Puanlar nasıl veriliyor?"),
+    h("p", { class: "small" }, "Puanı bir formül verir, yorum katılmaz. Aşağıdaki ölçüler toplanır; toplam en çok 100 eder."),
+    h("ul", { class: "rules" }, keys.map(k => h("li", null, h("b", null, `${SIGNALS[k]}, en çok ${enCok(keys, k)}`), h("span", { class: "muted" }, RULES[k])))));
+}
 const eventLink = (id, title) => isId(id) ? h("a", { href: `#olay-${id}` }, str(title)) : str(title);
 const articleLink = a => {                 // https olmayan adres bağlantı olmaz, başlık düz metin kalır
   const url = httpsUrl(a.url), inside = [h("span", { class: "src" }, str(a.source_name || a.source)), " ", str(a.title)];
@@ -682,6 +735,7 @@ function reportItems(r) {
         h("h3", null, eventLink(arr(it.event_ids)[0], it.title)),
         str(it.summary) && h("p", null, str(it.summary)),
         str(it.why) && h("p", { class: "why" }, str(it.why)),
+        whyScore(it),
         h("div", { class: "meta" }, chips(it.tickers),
           src.length > 0 && h("details", null, h("summary", null, `${src.length} haber, ${num(it.n_sources)} kaynak`),
             h("ul", null, src.map(a => h("li", null, articleLink(a), " ", zaman(a.published_at))))))));
@@ -693,7 +747,7 @@ function reportView(r, level, extra) {
     h("header", { class: "lead" }, h(level, null, uzunTarih(r.date)),
       h("p", { class: "muted" }, end ? `Saat ${end} itibarıyla son 24 saatin ${n} başlığı.` : `${n} başlık.`,
         !obj(r.generator).llm && " Bu rapor Claude olmadan, kaynak başlıklarıyla hazırlandı."),
-      str(r.summary) && h("p", { class: "digest" }, str(r.summary)), extra),
+      str(r.summary) && h("p", { class: "digest" }, str(r.summary)), howScored(r), extra),
     reportItems(r));
 }
 
@@ -703,7 +757,7 @@ function liveList() {
   const events = arr(obj(w.data).events).slice().sort((a, b) => num(b.score) - num(a.score));
   return h("div", { class: "pair live" },
     h("header", { class: "lead" }, h("h2", null, "Şu an öne çıkanlar"),
-      h("p", { class: "muted" }, "Son 6 saatte haber alan olaylar, etki puanına göre. ", zaman(obj(w.data).updatedAt), " itibarıyla.")),
+      h("p", { class: "muted" }, "Son 6 saatte haber alan olaylar, etki puanına göre. ", zaman(obj(w.data).updatedAt), " itibarıyla. Bir olaya girince puanın dökümünü görürsünüz.")),
     events.length ? h("ol", { class: "list" }, events.map(e => {
       const tk = arr(e.tickers).filter(isTicker).slice(0, 3), last = goreli(e.last_seen);
       return h("li", null, score(e.score), h("div", null, h("div", { class: "t" }, eventLink(e.id, e.title)),
@@ -821,17 +875,13 @@ function viewEvent(id) {
       return skeleton();
     }
     title(str(ev.title));
-    const b = obj(ev.breakdown), rows = Object.entries(SIGNALS).filter(([k]) => b[k]);
+    const b = obj(ev.breakdown), rows = signalsOf(b);
     return h("article", null,
       h("header", null, score(ev.score), h("h1", null, str(ev.title)),
         h("p", { class: "muted" }, `${num(ev.n_sources)} kaynak, ${num(ev.n_articles)} haber. İlk haber `, zaman(ev.first_seen), ", son haber ", zaman(ev.last_seen), "."),
         chips(ev.tickers)),
       rows.length > 0 && h("section", null, h("h2", null, "Neden bu puan?"),
-        h("ul", { class: "parts" }, rows.map(([k, label]) => {
-          const katki = Math.min(100, Math.max(0, num(obj(b[k]).katki))), line = h("i", { "aria-hidden": "true" });
-          line.style.width = `${katki}%`;
-          return h("li", null, h("span", null, label), h("span", { class: "muted" }, sinyalAciklama(k, obj(b[k]))), h("span", null, ondalik(katki)), line);
-        }), h("li", { class: "sum" }, h("span", null, "Etki puanı"), h("span", { class: "muted" }), h("span", null, ondalik(num(ev.score)))))),
+        parts(b, ev.score)),
       h("section", null, h("h2", null, "Kim, ne zaman yazdı?"),
         h("ol", { class: "times" }, arr(ev.articles).map(a => h("li", null, zaman(a.published_at) || h("time", null, "Saat yok"),
           h("div", null, articleLink(a), str(a.summary) && h("p", null, str(a.summary))))))));
