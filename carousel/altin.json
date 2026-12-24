@@ -5,7 +5,7 @@
   "kareler": [
     {"tur": "kapak", "baslik": "Altın yön arıyor", "alt": "ABD enflasyonu sonrası geriledi, sabah görünüm karışık"},
     {"tur": "rakam", "ust": "Ons altın buraya kadar geriledi", "rakam": "3.575", "birim": "$", "alt": "ABD enflasyon verisinin ardından"},
-    {"tur": "liste", "baslik": "Altını ne baskılıyor?", "maddeler": ["Enflasyon üç yılın zirvesinde", "Fed'den faiz artışı bekleniyor", "Piyasa ocağı fiyatlıyor"], "alt": "Enflasyon: ABD çekirdek PCE verisi"},
+    {"tur": "liste", "baslik": "Altını ne baskılıyor?", "maddeler": ["Enflasyon üç yılın zirvesinde", "Fed'den faiz artışı bekleniyor", "Piyasa ocak ayını fiyatlıyor"], "alt": "Enflasyon: ABD çekirdek PCE verisi"},
     {"tur": "kaynaklar", "baslik": "Başlıklar bir günde nasıl değişti?",
      "maddeler": [["23 Ara 07:09", "Yatay (Matriks)"], ["23 Ara 17:11", "Geriledi (Ekonomim)"], ["24 Ara 06:38", "Karışık (Investing.com)"], ["24 Ara 07:07", "Durgun (Matriks)"], ["24 Ara 07:34", "Yeniden yükselişte (CNBC-e)"]],
      "alt": "Bilgi amaçlıdır, yatırım tavsiyesi değildir."}
