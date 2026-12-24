@@ -1,0 +1,16 @@
+{
+  "haber": 208,
+  "tarih": "24 Aralık 2026",
+  "kareler": [
+    {"tur": "kapak", "baslik": "Benzine 2,30 TL zam", "alt": "Aynı hafta ikinci akaryakıt zammı"},
+    {"tur": "rakam", "ust": "İstanbul'da benzinin litresi", "rakam": "77,40", "birim": "TL", "alt": "Ankara ve İzmir'de 78 lirayı aştı."},
+    {"tur": "cizgiler", "baslik": "Önce motorin, sonra benzin", "alt": "Litre başına zam, TL",
+     "veri": [{"ad": "Motorin", "gun": "22 Aralık", "deger": 3.19}, {"ad": "Benzin", "gun": "24 Aralık", "deger": 2.30}]},
+    {"tur": "depo", "baslik": "50 litrelik depoda fark", "adet": 50, "cizgi": "Her çizgi 1 litre", "rakam": "+115", "birim": "TL", "alt": "Benzinli araçta. Dizelde fark yaklaşık 160 TL.", "hesap": "50 litre × 2,30 TL; dizelde 50 × 3,19 TL"},
+    {"tur": "liste", "baslik": "Fiyatı ne oynatıyor?", "maddeler": ["Brent petrol", "Döviz kuru", "Vergi artışları"], "alt": "Ekonomim'in saydığı üç etken"},
+    {"tur": "kaynaklar", "baslik": "Kaynaklar ne diyor?",
+     "maddeler": [["CNBC-e", "İstanbul 77,40 TL"], ["Ekonomim", "İstanbul 77,07–77,34 TL"], ["Bloomberg HT", "Ortalama zam 2,40 TL, bazı şehirlerde 80 TL üstü"], ["Matriks", "Zam 2,30 TL"]],
+     "alt": "Bilgi amaçlıdır, yatırım tavsiyesi değildir."}
+  ],
+  "metin": "Benzine litre başına 2,30 TL zam geldi. İstanbul'da litre fiyatı 77,40 TL oldu, Ankara ve İzmir'de 78 lirayı aştı. Motorin de 22 Aralık'ta 3,19 TL zamlanmıştı.\n\n50 litrelik bir depoda fark benzinde 115 TL, motorinde yaklaşık 160 TL.\n\nSiz deponuzu en son kaça doldurdunuz?\n\nKaynaklar: CNBC-e, Ekonomim, Bloomberg HT, Matriks. Bilgi amaçlıdır, yatırım tavsiyesi değildir.\n\n#benzin #akaryakıt #motorin #ekonomi"
+}
