@@ -483,10 +483,10 @@ def konut1():
     studyo(1.05, on=.6); zemin(-4.1); ev(bos((.9, .5, -3.98), (0, 0, 28), 1.28)); deste(-2.8, -.4, 7, .7, .15, -4.1); deste(-1.75, -1.6, 3, .7, .15, -4.1); arka(27, 18); kamera(.08, odak=(.4, -1, -2.6), yukseklik=11, kayma=-.07)
 
 def sirket1():
-    studyo(1.); zemin(-4.2); [kule(None, (x, y, -4.2), e, b, i, d) for i, (x, y, e, b, d) in enumerate(((.4, 1, 1.5, 4.7, 24), (-1.8, .4, 1.25, 3.3, 24), (2.4, .2, 1.2, 2.7, 24), (-3.6, 4, 1.4, 4., 24), (3.6, 5, 1.5, 4.4, 24), (-.6, 7, 1.5, 4.2, 24)))]; arka(29, 16); kamera(.09, odak=(-.2, 0, -2), yukseklik=9, kayma=-.07)
+    studyo(1.); zemin(-4.2); [kule(None, (x, y, -4.2), e, b, i, d) for i, (x, y, e, b, d) in enumerate(((.4, 1, 1.5, 3.95, 24), (-1.8, .4, 1.25, 3.3, 24), (2.4, .2, 1.2, 2.7, 24), (-3.6, 4, 1.4, 3.5, 24), (3.6, 5, 1.5, 3.8, 24), (-.6, 7, 1.5, 3.6, 24)))]; arka(29, 16); kamera(.09, odak=(-.2, 0, -2), yukseklik=9, kayma=-.07)
 
 def sirket2():
-    studyo(1.05, on=.5); zemin(-4.1); rapor(bos((.75, .6, -4.0), (-14, 0, 17), 1.12)); deste(-2.6, -.6, 6, .7, .15, -4.1); arka(31, 16); kamera(.09, odak=(.4, 0, -2), yukseklik=7, kayma=-.07)
+    studyo(1.05, on=.5); zemin(-4.1); rapor(bos((.75, .6, -4.0), (-14, 0, 17), .95)); deste(-2.6, -.6, 6, .7, .15, -4.1); arka(31, 16); kamera(.09, odak=(.4, 0, -2), yukseklik=7, kayma=-.07)
 
 def gumus1():
     studyo(.75, on=1); zemin(-4.1); [kulce(y, (0, 0, d), 1.12, None, gumus(), gumus_mat(), "FINE SILVER") for y, d in (((-1.35, .2, -4.1), 12), ((2.3, .9, -4.1), -8), ((.55, .55, -3.05), 24))]; mumlar(bos((0, 15, -4.3), olcek=1.4), 73, 24, .52, -.05, 1.2); arka(33, 12); kamera(.09, odak=(.3, -.6, -2.8), yukseklik=12, kayma=-.07)
@@ -503,10 +503,10 @@ def ulasim1():
     studyo(1.1, on=.7); ucak(bos((.1, 0, -1.6), (-22, 16, 30), 1.2)); arka(39, 22); kamera(.09, odak=(-.6, -.6, -1.5), yukseklik=4)
 
 def karar1():
-    studyo(1.1, on=.5); zemin(-4.2); terazi(bos((.3, .4, -4.2), (0, 0, 16), 1.04)); arka(43, 20); kamera(.08, odak=(.2, 0, -2), yukseklik=6, kayma=-.07)
+    studyo(1.1, on=.5); zemin(-4.2); terazi(bos((.3, .4, -4.2), (0, 0, 16), .88)); arka(43, 20); kamera(.08, odak=(.2, 0, -2), yukseklik=6, kayma=-.07)
 
 def enerji1():
-    studyo(.8); zemin(-4.2); ampul(bos((.8, .2, -4.2), (0, 0, 20), 1.03)); deste(-2.4, .3, 6, .72, .15, -4.2); deste(-1.2, -1.2, 3, .72, .15, -4.2); arka(45, 18); kamera(.07, odak=(.6, -.4, -2), yukseklik=6, kayma=-.07)
+    studyo(.8); zemin(-4.2); ampul(bos((.8, .2, -4.2), (0, 0, 20), .84)); deste(-2.4, .3, 6, .72, .15, -4.2); deste(-1.2, -1.2, 3, .72, .15, -4.2); arka(45, 18); kamera(.07, odak=(.6, -.4, -2), yukseklik=6, kayma=-.07)
 
 def halkaarz1():
     studyo(1.1, on=.6); zemin(-4.2); zil(bos((.5, .2, -4.15), (0, 0, 0), 1.07)); deste(-2.7, .5, 6, .72, .15, -4.2); mumlar(bos((0, 16, -5.2), olcek=1.4), 83, 24, .52, -.04, 1.1); kamera(.08, odak=(.4, -1.2, -2.6), yukseklik=5, kayma=-.07)

@@ -66,7 +66,7 @@
   {
    "id": "altin3",
    "nesne": "yüzde işaretli büyük altın para",
-   "konu": "faiz, oran, getiri, vergi oranı"
+   "konu": "faiz, oran, getiri, vergi oranı; kapakta kullanma, yazıya değer"
   },
   {
    "id": "altin4",
@@ -81,7 +81,7 @@
   {
    "id": "benzin2",
    "nesne": "pompadan damlayan yakıt",
-   "konu": "akaryakıt fiyatı"
+   "konu": "akaryakıt fiyatı; kapakta kullanma, yazıya değer"
   },
   {
    "id": "benzin3",
