@@ -9,7 +9,7 @@ import math, os, random, sys
 import bpy
 from mathutils import Euler, Vector
 
-YAZI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "marka", "poppins-latin{}-{}-normal.woff2")
+YAZI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "yazi", "poppins-latin{}-{}-normal.woff2")       # Poppins, SIL Open Font License 1.1
 R = math.radians
 
 
@@ -543,10 +543,13 @@ def fon(isiklar):                                                               
 FON = {"1": [(-.4, 6.2, 6.4, .8)], "2": [(5.2, 3.6, 6.4, 1.)], "3": [(5.4, 1.4, 6.2, 1.)], "4": [(5.0, 4.2, 6.6, .95), (-5.4, -4.6, 4.4, .5)]}
 SAHNE = {k: v for k, v in globals().items() if k[-1:].isdigit() and callable(v)}
 
-if __name__ == "__main__":
-    a = sys.argv[1:]; w = int(a[2]) if len(a) > 2 else 1600; bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene
-    d = bpy.data.worlds.new("d"); s.world = d; d.use_nodes = True; d.node_tree.nodes["Background"].inputs[0].default_value = (.06, .035, .015, 1); d.node_tree.nodes["Background"].inputs[1].default_value = .25
-    SAHNE[a[0]](); fon(FON[a[0][-1]])
-    s.render.engine = "CYCLES"; c = s.cycles; c.device = "CPU"; c.samples = int(a[3]) if len(a) > 3 else 160; c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 10; c.transmission_bounces = 10; c.sample_clamp_indirect = 6; c.caustics_reflective = c.caustics_refractive = False
-    r = s.render; r.resolution_x, r.resolution_y, r.resolution_percentage = w, w * 5 // 4, 100; r.image_settings.file_format = "PNG"; r.image_settings.color_mode = "RGB"; r.filepath = os.path.abspath(a[1])
+def dunya():                                                                     # boş sahne ve kısık ortam ışığı
+    bpy.ops.wm.read_factory_settings(use_empty=True); d = bpy.data.worlds.new("d"); bpy.context.scene.world = d; d.use_nodes = True; d.node_tree.nodes["Background"].inputs[0].default_value = (.06, .035, .015, 1); d.node_tree.nodes["Background"].inputs[1].default_value = .25
+
+def goruntule(cikti, w=1600, ornek=160):
+    s = bpy.context.scene; s.render.engine = "CYCLES"; c = s.cycles; c.device = "CPU"; c.samples = ornek; c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 10; c.transmission_bounces = 10; c.sample_clamp_indirect = 6; c.caustics_reflective = c.caustics_refractive = False
+    r = s.render; r.resolution_x, r.resolution_y, r.resolution_percentage = w, w * 5 // 4, 100; r.image_settings.file_format = "JPEG" if cikti.endswith(".jpg") else "PNG"; r.image_settings.color_mode = "RGB"; r.image_settings.quality = 90; r.filepath = os.path.abspath(cikti)
     s.view_settings.view_transform = "Khronos PBR Neutral"; bpy.ops.render.render(write_still=True)
+
+if __name__ == "__main__":
+    a = sys.argv[1:]; dunya(); SAHNE[a[0]](); fon(FON[a[0][-1]]); goruntule(a[1], int(a[2]) if len(a) > 2 else 1600, int(a[3]) if len(a) > 3 else 160)

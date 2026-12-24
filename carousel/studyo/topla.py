@@ -12,6 +12,7 @@ kok = Path(__file__).resolve().parents[2]; bu = Path(__file__).parent; marka = k
 cik = Path(sys.argv[1]) if len(sys.argv) > 1 else kok / "data/studyo"
 (cik / "sahne/k").mkdir(parents=True, exist_ok=True); (cik / "yazi").mkdir(exist_ok=True)
 for ad in ("index.html", "cizim.js", "kurallar.json"): shutil.copy(bu / ad, cik)
+shutil.copy(kok / "data/motor.js", cik)          # npm paketleri: carousel/studyo/motor/derle.sh
 for ad in ("logo.png", "marka.json"): shutil.copy(marka / ad, cik)
 for f in marka.glob("poppins-*.woff2"): shutil.copy(f, cik / "yazi")
 eksik = []

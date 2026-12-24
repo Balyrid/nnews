@@ -1,6 +1,7 @@
 """python -m app.artifact calistir [--ilk] [belge dosyaları...]   topla, işle, yazılacak belgeleri hazırla
 python -m app.artifact rapor <yanıt.json> | --claudesuz          Claude'un yazdığı raporu ekle
 python -m app.artifact carousel <yanıt.json> | --eksik           sabah carousel taslaklarını ekle (stüdyo sayfası)
+python -m app.artifact gorsel [--son]                              kapak nesnelerini çiz: önce önizleme, sonra son hâli
 
 Belge dosyaları, artifact veritabanından `as_file` ile okunan state, radar ve events belgeleridir.
 Çıktı, db_write_files çağrılarına aynen verilecek dosya listeleridir.
@@ -9,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import logging
 import shutil
 import sys
@@ -23,7 +25,7 @@ from ..report.builder import build_report, load_report_config, save_report
 from ..settings import ROOT
 from ..sources import load_sources, make_client
 from ..timeutil import to_ist, utcnow
-from . import carousel, export, state
+from . import carousel, export, gorsel, state
 
 log = logging.getLogger(__name__)
 WORK = ROOT / "data" / "artifact"
@@ -179,17 +181,21 @@ def studio(Session, old: dict, names: dict[str, str], now: datetime) -> None:
           f"{WORK / 'carousel.json'} dosyasına yaz ve `python -m app.artifact carousel` çalıştır.")
 
 
-def studio_call(old: dict, docs: dict[str, dict]) -> None:
+def write_docs(docs: dict[str, dict], versions: dict[str, int]) -> list[dict]:
     out = WORK / "studyo"
-    shutil.rmtree(out, ignore_errors=True)
-    out.mkdir(parents=True)
+    out.mkdir(parents=True, exist_ok=True)
     files = []
     for path, doc in docs.items():
         f = out / f"{path.replace('/', '_')}.json"
         f.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         files.append({"op": "set", "path": path, "file_path": str(f)})
-        if path == "gundem/bugun":
-            files[-1]["ifVersion"] = old["version"]
+        if path in versions:
+            files[-1]["ifVersion"] = versions[path]
+    return files
+
+
+def studio_call(old: dict, docs: dict[str, dict]) -> None:
+    files = write_docs(docs, {"gundem/bugun": old["version"]})
     print(f"\nSTÜDYO ÇAĞRISI: {json.dumps(files, ensure_ascii=False, separators=(',', ':'))}")
 
 
@@ -205,8 +211,52 @@ def cmd_carousel(args) -> int:
               "(yalnızca geçerli taslaklar yazılır).", file=sys.stderr)
         return 2
     print(f"{len(drafts)} carousel taslağı hazır" + (f", {len(errors)} sorun atlandı" if errors else ""))
-    studio_call(work["old"], carousel.documents(work["olaylar"], work["old"]["data"],
-                                                datetime.fromisoformat(work["now"]), drafts))
+    docs = carousel.documents(work["olaylar"], work["old"]["data"], datetime.fromisoformat(work["now"]), drafts)
+    studio_call(work["old"], docs)
+    saved = {k: v for k, v in docs.items() if k.startswith("taslak/")}
+    if saved:                                              # kapaklar için sıfırdan görsel: taslaklar yazıldıktan sonra, isteğe bağlı
+        folder = WORK / "gorsel"
+        shutil.rmtree(folder, ignore_errors=True)
+        folder.mkdir(parents=True)
+        (WORK / "taslaklar.json").write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
+        (WORK / "gorsel_girdisi.md").write_text(gorsel.prompt(list(saved.values()), carousel.load_rules(), folder), encoding="utf-8")
+        print(f"\nGÖRSEL GEREKLİ: önce stüdyo çağrısını yaz. Sonra {WORK / 'gorsel_girdisi.md'} dosyasını oku, istenen tarif dosyalarını "
+              "yaz ve `python -m app.artifact gorsel` çalıştır.")
+    return 0
+
+
+def cmd_image(args) -> int:
+    saved = json.loads((WORK / "taslaklar.json").read_text(encoding="utf-8"))
+    folder = WORK / "gorsel"
+    if args.kimlik:                                        # yüklenen dosyaların kimlikleri: 269=ab12...
+        ids = dict(x.split("=", 1) for x in args.kimlik if "=" in x)
+        docs = {}
+        for path, d in saved.items():
+            asset = ids.get(str(d["olay_id"]), "")
+            if re.fullmatch(r"[A-Za-z0-9_-]{8,64}", asset) and (folder / f"{d['olay_id']}.jpg").exists():
+                docs |= gorsel.documents(path, d, folder / f"{d['olay_id']}.jpg", asset)
+        if not docs:
+            print("Kimlikler okunamadı; biçim: --kimlik OLAY=DOSYA_KİMLİĞİ", file=sys.stderr)
+            return 2
+        files = write_docs(docs, {path: 1 for path in saved})
+        print(f"\nSTÜDYO ÇAĞRISI: {json.dumps(files, ensure_ascii=False, separators=(',', ':'))}")
+        return 0
+    done = gorsel.render_all(list(saved.values()), folder, args.son)
+    if not args.son:
+        for d, f, note in done:
+            print(f"ÖNİZLEME {d['olay_id']}: {f if f.exists() else 'çizilemedi'}" + (f" ({note})" if note else ""))
+        print("\nÖnizlemeleri aç ve şuna göre bak:\n" + carousel.load_rules()["tasarim_denetim"] +
+              "\nDüzeltmen gereken tarifi düzelt. Sonra `python -m app.artifact gorsel --son` çalıştır.")
+        return 0
+    files = []
+    for d, f, note in done:
+        if f.exists():
+            files.append({"name": f.name, "path": str(f)})
+        else:
+            print(f"GÖRSEL ATLANDI {d['olay_id']}: {note}")
+    if files:
+        print(f"\nGÖRSEL YÜKLE: {json.dumps(files, ensure_ascii=False)}\nSonra her dosyanın opaque_id değeriyle: "
+              "`python -m app.artifact gorsel --kimlik " + " ".join(f"{f['name'][:-4]}=OPAQUE_ID" for f in files) + "`")
     return 0
 
 
@@ -315,6 +365,10 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("yanit", nargs="?", help="varsayılan: data/artifact/carousel.json")
     r.add_argument("--eksik", action="store_true", help="geçersiz taslakları at, kalanı yaz")
     r.set_defaults(func=cmd_carousel)
+    r = sub.add_parser("gorsel", help="taslak kapaklarının nesnelerini çiz")
+    r.add_argument("--son", action="store_true", help="son hâli çiz ve yüklenecek dosyaları bas")
+    r.add_argument("--kimlik", nargs="+", metavar="OLAY=KİMLİK", help="yüklenen görselleri taslaklara bağla")
+    r.set_defaults(func=cmd_image)
     args = p.parse_args(argv)
     setup_logging("WARNING")
     try:

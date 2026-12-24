@@ -343,6 +343,12 @@ uv venv -p 3.13 .venv-blender && uv pip install -p .venv-blender/bin/python bpy=
 .venv-blender/bin/python carousel/nesneler.py benzin1 data/carousel/marka/sahne/benzin1.png 1200 72
 ```
 
-Nesnelerin üstündeki yazılar için `carousel/marka/` klasöründe Poppins'in `poppins-latin{,-ext}-{500,700}-normal.woff2` dosyaları bulunmalıdır (`@fontsource/poppins` paketi). Logo, marka şablonu ve paylaşım taslakları da o klasördedir ve depoya girmez.
+Nesnelerin üstündeki yazılar `carousel/yazi/` içindeki Poppins ile çizilir (SIL Open Font License 1.1). Logo, marka şablonu ve paylaşım taslakları `carousel/marka/` klasöründedir ve depoya girmez.
+
+Kitaplıkta olmayan bir nesne JSON tarifiyle çizilir; örneği `carousel/studyo/kurallar.json` içindeki `tasarim_ornek`:
+
+```bash
+.venv-blender/bin/python carousel/tarif.py tarif.json cikti.jpg 1200 64
+```
 
 Bu sahneleri kullanan otomatik sistem için: [Carousel Stüdyosu](docs/artifact.md#carousel-stüdyosu).

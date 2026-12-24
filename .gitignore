@@ -8,4 +8,4 @@ data/*
 
 # Marka dosyaları (logo, şablon, paylaşım taslakları) herkese açık depoya girmez
 carousel/marka/
-.venv-blender/
+.venv-blender

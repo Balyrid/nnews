@@ -55,18 +55,31 @@ için taslaklar ve marka dosyaları oraya konmaz.
 - **Sayı denetimi:** kaynak haberlerde geçmeyen sayı taşıyan sabah taslağı reddedilir, düzenleyicide uyarı çıkar
   (`app/artifact/carousel.py` ve `cizim.js` aynı kuralı uygular).
 - **Metin kuralları, sahneler, sınırlar:** ikisi için ortak, `carousel/studyo/kurallar.json`.
-- **Çizim:** sayfa kareyi 1600×2000 tuvale çizer; görseller önceden Blender ile üretilir (`carousel/nesneler.py`).
+- **Çizim:** sayfa kareyi 1600×2000 tuvale çizer; hazır görseller önceden Blender ile üretilir (`carousel/nesneler.py`).
+- **Sıfırdan görsel:** Claude habere özel nesneyi bir JSON tarifiyle anlatır (yalnızca veri, kod değil), motor onu marka
+  stüdyosunda çizer, Claude çizime bakıp düzeltir. Aynı tarifi iki motor okur: sabah kapaklarını Blender
+  (`carousel/tarif.py`), sayfadaki "Yeni görsel oluştur" düğmesini tarayıcının ekran kartı çizer
+  (`carousel/studyo/motor/motor.js`, three-gpu-pathtracer). Tarif kuralları `kurallar.json` içindeki `tasarim*` alanlarıdır.
 
 | Yol | İçerik |
 |---|---|
 | `gundem/bugun` | son 24 saatin ilk 30 olayı, haberleri, `taslak_gunu`, `yapilan` |
 | `taslak/<gün>-<olay>[-sabah]` | taslak: kareler, açıklama, etiketler, kaynak haberler |
+| `nesne/g-…` | sıfırdan üretilen görsel: adı, tarifi, küçük resmi ve dosyasının kimliği; karenin `sahne` alanı bunu gösterir |
+
+Görsel dosyaları artifact'in dosya deposundadır (`assets`). Kullanılan yetkiler: `db`, `assets`, `downloads`, `sample` (`images` açık).
 
 Kural: `[{"path":"","read":"admin","write":"admin"}]`
 
 Göreve `gundem` koleksiyonu da dosya olarak verilirse `calistir`, radar çağrılarından sonra `STÜDYO ÇAĞRISI` basar.
 Taslak günüyse önce `CAROUSEL GEREKLİ` der; Claude `carousel.json` yazar, `scripts/artifact.sh carousel` denetleyip
 çağrıyı basar. Stüdyodaki bir hata radarı durdurmaz.
+
+Ardından `GÖRSEL GEREKLİ` kapakları ister: Claude tarifleri yazar, `artifact.sh gorsel` önizleme çizer, Claude düzeltir,
+`artifact.sh gorsel --son` son hâli çizip `GÖRSEL YÜKLE` listesini basar. Dosyalar `upload_asset` ile yüklenince
+`artifact.sh gorsel --kimlik <olay>=<kimlik> …` belgeleri hazırlar. Bir adım başarısız olursa kapak hazır sahneyle kalır.
+
+Çizim motorunu derlemek (npm gerekir): `carousel/studyo/motor/derle.sh` → `data/motor.js`.
 
 Yeni sahne eklemek: `nesneler.py`'ye sahne yaz, çiz, `kurallar.json`'a ekle, `python carousel/studyo/topla.py` ile
 dosyaları topla, artifact'i güncelle.

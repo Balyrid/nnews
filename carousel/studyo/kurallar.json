@@ -228,5 +228,316 @@
    "nesne": "basamak gibi yükselen para yığınları",
    "konu": "birikim, büyüme, temettü, kademeli artış"
   }
- ]
+ ],
+ "tasarim": "Sen gerçekçi 3D ürün görseli tasarlayan bir modelleyicisin. Verilen haber için, konuyu ilk bakışta anlatan TEK bir somut nesne ya da birbirine değen küçük bir düzen tasarla ve onu parçalarıyla tarif et. Tarifi bir çizim motoru okur; ışığı, siyah parlak masayı, arkadaki ışıltıları ve kamerayı motor kurar. Sen yalnızca nesneyi verirsin.\n\nNesne seçimi\n- Haberin asıl konusunu gösteren, silueti kolay tanınan gerçek bir eşya, makine ya da yapı seç: doğal gaz için vanalı boru, petrol için kuyu pompası, maaş için cüzdan, ihracat için gemi. Haberin ayrıntısına inen nesne, genel bir para yığınından iyidir.\n- İnsan, yüz, hayvan, silah, bayrak, harita, kurum logosu ve gerçek marka olmaz. Yazı gerekiyorsa yalnızca bir simge ya da en çok 5 karakter.\n- Yön gösteren bir şey haberin yönüyle çelişmesin.\n\nEksenler ve ölçü\n- x sağ, y izleyiciden uzağa, z yukarı. İzleyici -y tarafındadır; nesnenin yüzü -y'ye bakar. Masaya oturan en alt nokta z=0 olsun. Boyutu kendin seç (yaklaşık 4-8 birim); motor nesneyi kareye kendisi sığdırır. Yüksekliği genişliğinin 0,5 ile 1,2 katı arasında olan nesneler en iyi görünür.\n- yer:[x,y,z] parçanın merkezi, don:[x,y,z] derece (önce x, sonra y, sonra z ekseninde döner), olcek:[x,y,z] isteğe bağlı esnetme.\n\nParça türleri (her parçada tur ve malzeme bulunur)\n- kutu: boyut:[x,y,z], pah (köşe yuvarlaklığı)\n- silindir: r, h, r2 (üst yarıçap; koni için 0), pah, kenar (6 altıgen somun yapar). Ekseni z'dir; yatırmak için don:[90,0,0] (y boyunca) ya da don:[0,90,0] (x boyunca)\n- kure: r (olcek ile yumurta ya da disk olur)\n- halka: R, r, yay (derece). xy düzlemindedir; izleyiciye dik durması için don:[90,0,0]\n- torna: profil:[[yarıçap,z],...] çizgisini z ekseninde döndürür: şişe, vazo, fıçı, tekerlek, fincan. İçi boş kap için profil dıştan çıkıp içten iner. yay ile kesit\n- tup: noktalar:[[x,y,z],...] içinden geçen yumuşak boru, r; koseli:true köşeleri keskin bırakır. Kablo, kulp, boru, çubuk\n- kalip: sekil:[[x,y],...] kapalı düz şekil, kalinlik, pah, delikler:[{x,y,r} ya da nokta listesi]. Eğri için nokta yerine [kontrolx,kontroly,x,y] ya da [k1x,k1y,k2x,k2y,x,y]. Şekil yatık durur; ayağa kaldırmak için don:[90,0,0] (şeklin y'si yukarı olur, kalınlığı y boyunca uzanır)\n- yazi: metin, boy, derin. Yatıktır; ön yüzde durması için don:[90,0,0] ve yüzeyin biraz önünde olmalı\n- para: r, h, simge. deste: üst üste adet para, r, simge\n- grup: parcalar:[...] birlikte taşınır ve döner\n- Her parçaya tekrar eklenebilir: {adet, kay:[x,y,z], don:[x,y,z]} her kopyayı biraz daha kaydırır ve döndürür; {adet, cember:true} kopyaları z ekseni çevresine eşit dizer (parçanın yer'i çemberin yarıçapını verir)\n\nMalzemeler: altin (parlak), altin_mat, altin_koyu, bakir, gumus, celik, siyah (parlak lake), mat_siyah, beyaz, krem, cam, amber_cam, isik (parlayan amber), kahve, kirmizi, yesil, mavi, turkuaz ve mercan (parlayan).\n- Marka dili siyah ve altındır: gövdenin çoğu altin ya da altin_mat, karşıtlık siyah ile. Başka rengi yalnızca nesne onsuz tanınmıyorsa, küçük bir yerde kullan.\n\nİyi iş ölçütleri\n- 15-45 parça. Önce ana kütleyi doğru oranla kur, sonra tanıtan ayrıntıları ekle: cıvata, kaburga, kenar çıtası, kol, ek yeri, vida. Tekrar eden ayrıntıyı tekrar ile yap.\n- Parçalar birbirine değsin; havada duran parça olmasın. Birbirinin içine 0,02-0,05 kadar geçsinler, yüzeyler tam çakışmasın.\n- Çok ince parça (0,03'ten küçük) kullanma. Kenarlara küçük pah ver; ışığı pahlar yakalar.\n- Koordinatları hesaplayarak yaz: bir parçanın üstü, yer z'si artı yüksekliğinin yarısıdır.\n\nTarifin üst alanları\n- ad: nesnenin kısa Türkçe adı. don: nesnenin masadaki dönüşü, -40 ile 40 arası (yan yüzün görünmesi için genellikle 20-30). bakis: kameranın yukarıdan bakış açısı, 5-20.\n- fon: orta, sag, sag_alt ya da cift. mumlar: yukselis, dusus, yatay ya da yok (arkadaki bulanık borsa grafiği; haber fiyatla ilgili değilse yok). paralar: kenardaki para destesinin simgesi (\"₺\", \"$\", \"€\") ya da yakışmıyorsa false. havada: true yalnızca uçan nesneler için.\n- parcalar: parça listesi.",
+ "tasarim_ornek": {
+  "ad": "petrol kuyusu pompası",
+  "don": 28,
+  "fon": "sag",
+  "mumlar": "yatay",
+  "parcalar": [
+   {
+    "tur": "kutu",
+    "malzeme": "siyah",
+    "boyut": [
+     7,
+     2.2,
+     0.3
+    ],
+    "yer": [
+     0,
+     0,
+     0.15
+    ]
+   },
+   {
+    "tur": "kalip",
+    "malzeme": "altin_mat",
+    "sekil": [
+     [
+      -1.1,
+      0
+     ],
+     [
+      1.1,
+      0
+     ],
+     [
+      0.25,
+      3.6
+     ],
+     [
+      -0.25,
+      3.6
+     ]
+    ],
+    "delikler": [
+     [
+      [
+       -0.7,
+       0.3
+      ],
+      [
+       0.7,
+       0.3
+      ],
+      [
+       0.15,
+       2.9
+      ],
+      [
+       -0.15,
+       2.9
+      ]
+     ]
+    ],
+    "kalinlik": 0.2,
+    "yer": [
+     0,
+     -0.6,
+     0.3
+    ],
+    "don": [
+     90,
+     0,
+     0
+    ]
+   },
+   {
+    "tur": "kalip",
+    "malzeme": "altin_mat",
+    "sekil": [
+     [
+      -1.1,
+      0
+     ],
+     [
+      1.1,
+      0
+     ],
+     [
+      0.25,
+      3.6
+     ],
+     [
+      -0.25,
+      3.6
+     ]
+    ],
+    "delikler": [
+     [
+      [
+       -0.7,
+       0.3
+      ],
+      [
+       0.7,
+       0.3
+      ],
+      [
+       0.15,
+       2.9
+      ],
+      [
+       -0.15,
+       2.9
+      ]
+     ]
+    ],
+    "kalinlik": 0.2,
+    "yer": [
+     0,
+     0.6,
+     0.3
+    ],
+    "don": [
+     90,
+     0,
+     0
+    ]
+   },
+   {
+    "tur": "silindir",
+    "malzeme": "altin",
+    "r": 0.2,
+    "h": 1.7,
+    "yer": [
+     0,
+     0,
+     3.85
+    ],
+    "don": [
+     90,
+     0,
+     0
+    ]
+   },
+   {
+    "tur": "grup",
+    "yer": [
+     0,
+     0,
+     4.05
+    ],
+    "don": [
+     0,
+     8,
+     0
+    ],
+    "parcalar": [
+     {
+      "tur": "kutu",
+      "malzeme": "altin",
+      "boyut": [
+       6,
+       0.4,
+       0.5
+      ],
+      "yer": [
+       0,
+       0,
+       0.1
+      ],
+      "pah": 0.06
+     },
+     {
+      "tur": "kalip",
+      "malzeme": "altin",
+      "sekil": [
+       [
+        0,
+        1.1
+       ],
+       [
+        1.1,
+        0.9,
+        1.1,
+        0
+       ],
+       [
+        1.1,
+        -0.9,
+        0,
+        -1.3
+       ],
+       [
+        0.35,
+        0,
+        0,
+        1.1
+       ]
+      ],
+      "kalinlik": 0.5,
+      "pah": 0.08,
+      "yer": [
+       2.9,
+       0,
+       0
+      ],
+      "don": [
+       90,
+       0,
+       0
+      ]
+     },
+     {
+      "tur": "tup",
+      "malzeme": "celik",
+      "r": 0.04,
+      "noktalar": [
+       [
+        3.95,
+        0,
+        -0.2
+       ],
+       [
+        3.95,
+        0,
+        -2
+       ],
+       [
+        3.95,
+        0,
+        -3.6
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "tur": "silindir",
+    "malzeme": "altin_koyu",
+    "r": 1.0,
+    "h": 0.35,
+    "yer": [
+     -2.6,
+     -0.75,
+     1.6
+    ],
+    "don": [
+     90,
+     0,
+     0
+    ],
+    "pah": 0.08
+   },
+   {
+    "tur": "kutu",
+    "malzeme": "altin",
+    "boyut": [
+     0.25,
+     0.2,
+     3
+    ],
+    "yer": [
+     -2.7,
+     -0.45,
+     3.0
+    ],
+    "don": [
+     0,
+     -4,
+     0
+    ]
+   },
+   {
+    "tur": "kutu",
+    "malzeme": "siyah",
+    "boyut": [
+     1.6,
+     1.4,
+     1.2
+    ],
+    "yer": [
+     -2.6,
+     0.2,
+     0.9
+    ],
+    "pah": 0.1
+   },
+   {
+    "tur": "silindir",
+    "malzeme": "altin_mat",
+    "r": 0.35,
+    "h": 0.7,
+    "yer": [
+     3.95,
+     0,
+     0.4
+    ]
+   },
+   {
+    "tur": "silindir",
+    "malzeme": "altin",
+    "r": 0.5,
+    "h": 0.15,
+    "yer": [
+     3.95,
+     0,
+     0.75
+    ]
+   }
+  ]
+ },
+ "tasarim_denetim": "Ekteki görsel, verdiğin tarifin hızlı bir çizimidir; kumlanma ve bulanıklık son çizimde azalır. Ona eleştirel bak: nesne ilk bakışta tanınıyor mu, oranlar gerçekçi mi, havada kalan, yanlış yöne dönmüş, iç içe geçmiş ya da eksik parça var mı, tanıtan ayrıntı görünüyor mu, çok karanlık kalan büyük yüzey var mı?"
 }

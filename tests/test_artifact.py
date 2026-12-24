@@ -1,6 +1,7 @@
 """Artifact sürümü: kalıcı durum, sayfa belgeleri, yazma çağrıları."""
 import json
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -244,6 +245,36 @@ def test_carousel_rejects_bad_shape():
     assert carousel.check({"x": 1}, adaylar, rules)[0] == []
 
 
+def check_images(work, monkeypatch, capsys, path):
+    """Tarif → önizleme → son çizim → yüklenen dosyanın kimliğiyle belgeler; Blender yerine sahte çizim."""
+    def blender(cmd, **_):
+        out = Path(cmd[3])
+        out.write_bytes(b"jpg"), out.with_suffix(".k.jpg").write_bytes(b"k")
+        return SimpleNamespace(stdout="HATA: parça 3 çizilemedi\nbitti\n", stderr="", returncode=0)
+
+    monkeypatch.setattr(job.gorsel.subprocess, "run", blender)
+    assert "1.json" in (work / "gorsel_girdisi.md").read_text(encoding="utf-8")
+    recipe = work / "gorsel" / "1.json"
+    recipe.write_text('{"ad": "pompa"}', encoding="utf-8")               # eksik tarif çizilmez, taslak hazır sahneyle kalır
+    assert job.main(["gorsel", "--son"]) == 0
+    out = capsys.readouterr().out
+    assert "GÖRSEL ATLANDI 1" in out and "GÖRSEL YÜKLE" not in out
+    recipe.write_text('{"ad": "pompa", "parcalar": [{"tur": "kure"}]}', encoding="utf-8")
+    assert job.main(["gorsel"]) == 0 and "parça 3 çizilemedi" in capsys.readouterr().out
+    assert job.main(["gorsel", "--son"]) == 0
+    files = json.loads(capsys.readouterr().out.split("GÖRSEL YÜKLE: ")[1].splitlines()[0])
+    assert [f["name"] for f in files] == ["1.jpg"]
+    assert job.main(["gorsel", "--kimlik", "1=../kotu"]) == 2
+    capsys.readouterr()
+    assert job.main(["gorsel", "--kimlik", "1=" + "a" * 32]) == 0
+    call = json.loads(capsys.readouterr().out.split("STÜDYO ÇAĞRISI: ")[1])
+    key = "g-" + path.split("/")[1]
+    assert [(c["path"], c.get("ifVersion")) for c in call] == [(f"nesne/{key}", None), (path, 1)]
+    obj, new = (json.loads(Path(c["file_path"]).read_text(encoding="utf-8")) for c in call)
+    assert obj["gorsel"] == "a" * 32 and json.loads(obj["tarif"])["ad"] == "pompa"
+    assert new["kareler"][0]["sahne"] == key and new["kareler"][0]["dev"] == "BENZİN" and len(new["kareler"]) == 3
+
+
 def test_studio_once_a_day_and_after_radar(tmp_path, monkeypatch, capsys):
     fake_run(monkeypatch, tmp_path)
     monkeypatch.setattr(job, "report_due", lambda *_: False)
@@ -268,10 +299,11 @@ def test_studio_once_a_day_and_after_radar(tmp_path, monkeypatch, capsys):
     answer.write_text(json.dumps([ok, bad]), encoding="utf-8")
     assert job.main(["carousel"]) == 2 and "77,40" in capsys.readouterr().err
     assert job.main(["carousel", "--eksik"]) == 0
-    call = json.loads(capsys.readouterr().out.split("STÜDYO ÇAĞRISI: ")[1])
+    call = json.loads(capsys.readouterr().out.split("STÜDYO ÇAĞRISI: ")[1].splitlines()[0])
     assert [c["path"].split("/")[0] for c in call] == ["taslak", "gundem"] and "ifVersion" not in call[0] and call[1]["ifVersion"] == 7
     gundem = json.loads(open(call[1]["file_path"], encoding="utf-8").read())
     assert gundem["yapilan"] == [1] and len(gundem["olaylar"]) == 2
+    check_images(tmp_path / "is", monkeypatch, capsys, call[0]["path"])
     out = again(gundem)                                                  # aynı gün ikinci kez taslak istenmez
     assert "CAROUSEL GEREKLİ" not in out and "STÜDYO ÇAĞRISI" in out
     monkeypatch.setattr(carousel, "gundem", lambda *_: 1 / 0)            # stüdyo hatası radarı durdurmaz
