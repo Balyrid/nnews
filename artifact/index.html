@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Finans Haber Radarı</title>
-<meta name="claude:search" content="Finans ve borsa haberleri için Türkçe haber radarı. Açılışta dünden bugüne bütün olaylar üç boyutlu, 24 saatlik bir kadranda çizgi olarak durur; sayfa kaydıkça yalnızca günün raporuna girenler kalır. Altında etki puanına göre sıralı günlük rapor ve o an öne çıkan olaylar var. Olay, hisse, arşiv ve kaynak sayfaları içerir. Beyaz ya da siyah zeminde sade, tek vurgu renkli.">
+<meta name="claude:search" content="Finans ve borsa haberleri için Türkçe haber radarı. Açılışta ortasında kara delik olan, İstanbul saatini gösteren üç boyutlu gerçek bir saat durur; dünden bugüne her olay, haberinin saatinde yükselen bir çizgidir. Sayfa kaydıkça yalnızca günün raporuna girenler kalır. Altında etki puanına göre sıralı günlük rapor ve o an öne çıkan olaylar var. Olay, hisse, arşiv ve kaynak sayfaları içerir. Açılışı uzay karanlığında, devamı beyaz ya da siyah zeminde sade.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&display=swap">
 <style>
@@ -65,10 +65,11 @@ input::placeholder { color: var(--muted); opacity: 1 }
 .hits b { font-weight: 600; flex: none; width: 4rem }
 .hits [aria-selected=true], .hits [role=option]:hover { background: var(--faint) }
 
-/* açılış: iki günün olayları 24 saatlik kadranda */
+/* açılış: ortasında kara delik olan saat. Uzay her temada karanlıktır, bu yüzden bu bölüm koyu temayı kendisi seçer */
 .home .top { position: absolute; inset: 0 0 auto }
+.home .top, .stage { color-scheme: dark; color: var(--ink) }
 .hero { height: 190vh; height: 190svh }
-.stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: clip; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 var(--gutter) clamp(1.5rem, 4vh, 3rem) }
+.stage { background: var(--bg); position: sticky; top: 0; height: 100vh; height: 100svh; overflow: clip; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 var(--gutter) clamp(1.5rem, 4vh, 3rem) }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .6s }
 .stage.ready canvas { opacity: 1 }
 .hero.flat { height: auto }
@@ -76,10 +77,10 @@ input::placeholder { color: var(--muted); opacity: 1 }
 .hero.flat .how { display: none }
 .tags { position: absolute; inset: 0; pointer-events: none }
 .tag { position: absolute; left: 0; top: 0; font-size: .9375rem; line-height: 1.3; white-space: nowrap; will-change: transform; transition: opacity .3s }
-.tag.hour { color: var(--muted); font-size: .8125rem; margin: -.5em 0 0 -.6em }
-.tag.name { width: max-content; max-width: 15rem; white-space: normal; padding-left: .625rem }
+.tag.name { background: rgb(0 0 0 / .5); box-shadow: 0 0 10px 6px rgb(0 0 0 / .5); width: max-content; max-width: 15rem; white-space: normal; padding-left: .625rem }
 .tag.name > span { position: absolute; left: 0; bottom: 0; width: 1px; background: var(--accent) }
 .tag.name b { color: var(--accent); font-weight: 600; margin-right: .4rem }
+.tag.pick i { font-style: normal; color: var(--muted); display: block }
 .tag.pick { background: var(--bg); padding: .125rem .5rem; margin: -.8em 0 0 .75rem; z-index: 2 }
 .words { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 1.5rem 3rem; pointer-events: none }
 .words a { pointer-events: auto }
@@ -518,8 +519,9 @@ function drawAge() {
 }
 
 /* ================================================================ sahne (three.js)
-   Kadran 24 saattir: öğlen arkada, gece yarısı önde. Her çizgi bir olay; boyu etki puanı, yönü son haberin saati,
-   merkeze yakınlığı da puan sırası. Tek bir çizici bütün ziyaret boyunca yeniden kullanılır. */
+   Ortasında kara delik olan gerçek bir saat: akrep, yelkovan ve saniye İstanbul saatini gösterir. Her çizgi bir olay;
+   boyu etki puanı, yeri son haberin saati. Dış halka 00–12, iç halka 12–24. Tek bir çizici bütün ziyaret boyunca kullanılır.
+   Uzunluk birimi deliğin olay ufku yarıçapıdır (r = 1). */
 let three;                                 // kitaplık yalnızca açılış sayfası görününce iner
 const loadThree = () => three ??= new Promise((ok, no) => {
   const add = (src, fail) => { const s = document.createElement("script"); s.src = src; s.onload = () => window.THREE ? ok(window.THREE) : fail(); s.onerror = fail; document.head.append(s); };
@@ -529,70 +531,210 @@ const loadThree = () => three ??= new Promise((ok, no) => {
 function makeScene(T) {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
-  const gl = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  const world = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, 1, 200);
+  const gl = new T.WebGLRenderer({ canvas, powerPreference: "high-performance" });
+  const world = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, 1, 400);
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const R = 10, TAU = Math.PI * 2;
-  const u = { uSweep: { value: 0 }, uWake: { value: 0 }, uFew: { value: 0 }, uGrow: { value: 0 }, uWide: { value: .05 }, uPick: { value: -1 },
-    uInk: { value: new T.Color() }, uBg: { value: new T.Color() }, uAccent: { value: new T.Color() } };
-  const needleMat = new T.ShaderMaterial({ uniforms: u, vertexShader: `
-    attribute vec4 aAt; attribute vec2 aIs;              // x, z, boy, açı | rapora girdi mi, sıra
-    uniform float uSweep, uWake, uFew, uGrow, uWide, uPick; varying float vInk, vKeep, vUp;
-    void main() {
-      float keep = aIs.x, behind = mod(uSweep - aAt.w, 6.2831853);
-      float wake = uWake * exp(-behind * 2.6);
-      float grow = smoothstep(0., 1., uGrow * 2.2 - aAt.w / 6.2831853 * 1.2);
-      float tall = max(aAt.z * grow * (1. + wake * .14) * mix(1. - uFew, 1. + uFew * .12, keep), .03);
-      float on = 1. - step(.5, abs(uPick - aIs.y));
-      vec3 p = position; p.xz *= uWide * (1. + keep * .5 + on * 1.4); p.y *= tall;
-      vKeep = max(keep, on); vInk = mix(.62 + wake * .38, 1., keep) * mix(1., .45, uFew * (1. - keep)); vUp = position.y;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(p + vec3(aAt.x, 0., aAt.y), 1.);
-    }`, fragmentShader: `
-    uniform vec3 uInk, uBg, uAccent; varying float vInk, vKeep, vUp;
-    void main() { gl_FragColor = vec4(mix(uBg, mix(uInk, uAccent, step(.5, vKeep)), vInk * mix(.35, 1., vUp)), 1.); }` });
-  const box = new T.BoxGeometry(1, 1, 1); box.translate(0, .5, 0);
-  const lineMat = o => new T.LineBasicMaterial({ transparent: true, opacity: o });
-  const ringMat = lineMat(.22), sweepMat = lineMat(.55);
+  const TAU = Math.PI * 2, RIM = 11.4, PULL4 = 420;     // PULL4: çekim bu uzaklıktan (≈4,5) sonra hızla söner, kadran okunur kalır
   const at = (a, r, y = 0) => new T.Vector3(Math.sin(a) * r, y, -Math.cos(a) * r);
-  const angle = min => (min / 1440 - .5) * TAU;          // dakika -> açı; 12:00 arkada
-  const ring = [], marks = [];
-  for (let i = 0; i <= 180; i++) ring.push(at(i / 180 * TAU, R + .6));
-  for (let i = 0; i < 24; i++) marks.push(at(i / 24 * TAU, R + .6), at(i / 24 * TAU, R + (i % 6 ? .85 : 1.2)));
-  world.add(new T.Line(new T.BufferGeometry().setFromPoints(ring), ringMat), new T.LineSegments(new T.BufferGeometry().setFromPoints(marks), ringMat));
-  const arm = new T.Line(new T.BufferGeometry().setFromPoints([at(0, 0), at(0, R + .6)]), sweepMat);
-  world.add(arm);
+  const angle = min => min % 720 / 720 * TAU;            // dakika -> açı; 12 arkada, saat yönünde
+  const flat = o => new T.ShaderMaterial(o);
 
-  let mesh, pts = [], tags = [], dirty = true, stage, running = false, raf = 0, born = 0, few = 0, fewTo = 0, W0 = 0, H0 = 0;
+  /* Işığın bükülmesi. Deliğin arkasındaki her nokta, ışını delikten geçerken kırıldığı kadar dışarı kayar;
+     çizgiler, ibreler ve bilezik bu yüzden deliğin çevresinde eğrilir. Aynı hesap etiketler için JS'te de vardır. */
+  const u = { uFar: { value: 50 }, uFew: { value: 0 }, uGrow: { value: 0 }, uWake: { value: 0 }, uSweep: { value: 0 }, uWide: { value: .05 }, uPick: { value: -1 },
+    uTime: { value: 0 }, uHeat: { value: 1 }, uInv: { value: new T.Matrix4() }, uCam: { value: new T.Matrix4() }, uEye: { value: new T.Vector3() } };
+  const BEND = `uniform float uFar;
+    vec4 bend(vec4 m) {
+      float d = -m.z - uFar; if (d <= 0.) return m;
+      float be = max(length(m.xy) * uFar / -m.z, 1e-3), b = .5 * (be + sqrt(be * be + 8. * d));
+      for (int i = 0; i < 5; i++) { float k = 2. * d * exp(-b * b * b * b / ${PULL4}.) / b; b = max(be, b - (b - be - k) / (1. + k * (1. / b + 4. * b * b * b / ${PULL4}.))); }
+      m.xy *= b / be; return m;
+    }`;
+  function bent(v) {
+    const d = -v.z - u.uFar.value; if (d <= 0) return v;
+    const be = Math.max(Math.hypot(v.x, v.y) * u.uFar.value / -v.z, 1e-3); let b = .5 * (be + Math.sqrt(be * be + 8 * d));
+    for (let i = 0; i < 5; i++) { const k = 2 * d * Math.exp(-(b ** 4) / PULL4) / b; b = Math.max(be, b - (b - be - k) / (1 + k * (1 / b + 4 * b ** 3 / PULL4))); }
+    v.x *= b / be; v.y *= b / be; return v;
+  }
+  const bendy = m => { m.onBeforeCompile = s => { s.uniforms.uFar = u.uFar; s.vertexShader = s.vertexShader.replace("void main", `${BEND}\nvoid main`)
+    .replace("#include <project_vertex>", "vec4 mvPosition = bend(modelViewMatrix * vec4(transformed, 1.)); gl_Position = projectionMatrix * mvPosition;"); }; return m; };
+
+  /* Kara delik: her piksel için ışığın Schwarzschild çevresindeki yolu izlenir. Kütle çekim halkası, diskin deliğin
+     üstünden görünen arkası ve bir yanın daha parlak olması (Doppler) hesaptan çıkar, çizilmez. */
+  const quad = new T.Mesh(new T.PlaneGeometry(2, 2)), flatCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  quad.frustumCulled = false;
+  const SCREEN = "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }";
+  const holeMat = flat({ depthTest: false, depthWrite: false, uniforms: u, vertexShader: SCREEN, fragmentShader: `
+    precision highp float;
+    uniform mat4 uInv, uCam; uniform vec3 uEye; uniform float uTime, uHeat; varying vec2 vUv;
+    float hash(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+    float noise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+      return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+                 mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + 1.), f.x), f.y), f.z); }
+    float gas(float r, float a, float s) {                 // yörünge boyunca uzayan gaz telleri
+      vec3 q = vec3(r * 3.2 + s, cos(a) * 1.7, sin(a) * 1.7);
+      return noise(q) * .5 + noise(q * vec3(2.7, 2., 2.) + 7.) * .32 + noise(q * vec3(6.5, 4., 4.) + 19.) * .18; }
+    vec4 disk(vec3 p, vec3 v) {
+      float r = length(p.xz); if (r < 2.55 || r > ${RIM}) return vec4(0.);
+      float a = atan(p.x, -p.z), w = 2.1 * pow(r, -1.5), T = 9.;
+      float f1 = fract(uTime / T), f2 = fract(uTime / T + .5);       // iki evre arasında geçiş: teller sonsuza dek sarılmasın
+      float n = mix(gas(r, a - w * f1 * T, 0.), gas(r, a - w * f2 * T, 40.), abs(f1 * 2. - 1.));
+      float body = smoothstep(2.55, 3.1, r) * exp(-max(0., r - 3.1) * 1.05), thread = smoothstep(.3, .78, n);
+      vec3 way = vec3(cos(a), 0., sin(a));                           // saat yönünde dönüş
+      float dop = 1. / (1. - .62 * inversesqrt(r) * 1.25 * dot(way, -normalize(v)));
+      float heat = pow(2.9 / r, 1.15) * dop;
+      vec3 c = mix(vec3(.75, .10, .015), vec3(1., .42, .09), smoothstep(.25, .75, heat)); c = mix(c, vec3(1., .86, .68), smoothstep(.75, 1.45, heat));
+      vec3 glow = c * body * (.08 + thread * 1.35) * pow(dop, 2.1) * 2.7 * uHeat;
+      // kadran: güneş ışını fırçalı siyah metal, ışığını diskten ve üstten alır
+      float ray = pow(abs(cos(a - .55)), 5.) * .8 + pow(abs(sin(a + .9)), 14.) * .35, grain = .72 + .56 * noise(vec3(a * 150., r * .35, 3.));
+      float face = smoothstep(3.6, 5.2, r) * smoothstep(${RIM}, ${RIM - .25}, r);
+      vec3 dial = (vec3(.0075, .008, .0095) + vec3(.030, .032, .037) * ray * grain + vec3(.20, .085, .03) * grain * exp(-(r - 3.) * .6)) * face;
+      return vec4(glow + dial, clamp(max(body * (.25 + thread) * 1.1, face * .94), 0., 1.)); }
+    vec3 sky(vec3 d) {
+      vec3 c = vec3(0.), g = d * 150., i = floor(g); float k = hash(i + 5.);
+      if (k > .994) { vec3 o = i + .5 + (vec3(hash(i), hash(i + 1.7), hash(i + 3.1)) - .5) * .5; float s = max(0., 1. - length(g - o) * 2.9); c += mix(vec3(1., .8, .6), vec3(.75, .87, 1.), hash(i + 9.)) * s * s * (k - .994) * 260.; }
+      return c; }
+    void main() {
+      vec4 q = uInv * vec4(vUv * 2. - 1., 1., 1.);
+      vec3 v = normalize(mat3(uCam) * (q.xyz / q.w)), p = uEye;
+      p += v * max(0., -dot(p, v) - 15.);
+      vec3 side = cross(p, v); float h2 = dot(side, side), pull = -1.5 * h2 * exp(-h2 * h2 / ${PULL4}.);
+      vec3 col = vec3(0.), x0, x1, x2, v0, v1, v2; float left = 1., halo = 0.; int hits = 0; bool gone = false;
+      for (int i = 0; i < 90; i++) {
+        float r2 = dot(p, p), r = sqrt(r2);
+        if (r < 1.) { gone = true; break; }
+        if (hits > 2 || (r > 15.5 && dot(p, v) > 0.)) break;
+        float dt = clamp(r * .11, .04, 1.4);
+        vec3 a = pull * p / (r2 * r2 * r), w = v + a * dt * .5, n = p + w * dt;      // orta nokta adımı
+        halo += dt * exp(-abs(r - 2.7) * 2.4);
+        if (p.y * n.y < 0.) { vec3 x = mix(p, n, p.y / (p.y - n.y)); float q = length(x.xz);
+          if (q > 2.55 && q < ${RIM}) { if (hits == 0) { x0 = x; v0 = v; } else if (hits == 1) { x1 = x; v1 = v; } else { x2 = x; v2 = v; } hits++; if (q > 5.4) break; } }
+        v = v + a * dt; p = n;
+      }
+      if (hits > 0) { vec4 s = disk(x0, v0); col += s.rgb; left = 1. - s.a; }
+      if (hits > 1) { vec4 s = disk(x1, v1); col += left * s.rgb; left *= 1. - s.a; }
+      if (hits > 2) { vec4 s = disk(x2, v2); col += left * s.rgb; left *= 1. - s.a; }
+      col += vec3(1., .46, .16) * halo * .0045 * uHeat;
+      if (!gone) col += left * sky(normalize(v));
+      gl_FragColor = vec4(col, 1.);
+    }` });
+
+  /* Deliğin kendisi derinliğe yazılır: arkasında kalan ibreler ve çizgiler karanlıkta kaybolur. */
+  const shade = new T.Mesh(new T.SphereGeometry(2.5, 48, 32), new T.MeshBasicMaterial({ colorWrite: false })); shade.renderOrder = -1; world.add(shade);
+
+  /* Metal parçalar stüdyo ışığını yansıtır: birkaç şerit lambadan kurulan küçük bir ortam. */
+  { const room = new T.Scene(), box = new T.BoxGeometry(1, 1, 1);
+    for (const [c, i, p, s] of [[0xffffff, 3.4, [0, 9, -6], [12, .4, 2.5]], [0xcfe2ff, 2.4, [-11, 4, 3], [.4, 5, 9]], [0xffb070, 2.6, [10, 2, 5], [.4, 3, 7]], [0xffffff, 1.4, [2, 7, 10], [9, 1.2, .4]], [0x222428, 1, [0, -8, 0], [30, .5, 30]]]) {
+      const m = new T.Mesh(box, new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(i) })); m.position.set(...p); m.scale.set(...s); room.add(m); }
+    const pm = new T.PMREMGenerator(gl); world.environment = pm.fromScene(room, .03).texture; pm.dispose(); }
+  const core = new T.PointLight(0xff8a3c, 1.1, 40, 1); core.position.set(0, 1.6, 0); world.add(core);
+  const sun = new T.DirectionalLight(0xffffff, .35); sun.position.set(-6, 12, -4); world.add(sun);
+  const steel = bendy(new T.MeshStandardMaterial({ color: 0x8d9197, metalness: 1, roughness: .22, side: T.DoubleSide }));
+  const hand = bendy(new T.MeshStandardMaterial({ color: 0xa4a9af, metalness: .92, roughness: .3, emissive: 0xffffff, emissiveIntensity: .05, flatShading: true }));
+  const lume = bendy(new T.MeshBasicMaterial({ color: new T.Color(1.15, 1.25, 1.22) }));
+
+  // bilezik: iç yamaç, parlak üst, pahlı kenar
+  world.add(new T.Mesh(new T.LatheGeometry([[RIM, -.15], [RIM + .16, .5], [RIM + .3, .62], [RIM + .86, .62], [RIM + 1.02, .5], [RIM + 1.2, .05], [RIM + 1.2, -.9], [RIM + .9, -1.2]].map(p => new T.Vector2(...p)), 256), steel));
+  // saat işaretleri: yükseltilmiş metal, üstü fosforlu; 12'de çift
+  const bar = (w, y, l, m, a, r, off = 0) => { const g = new T.BoxGeometry(w, y, l, 1, 1, 4); g.translate(off, y / 2, -r); g.rotateY(-a); world.add(new T.Mesh(g, m)); };
+  for (let i = 0; i < 12; i++) for (const off of i ? [0] : [-.2, .2]) { const w = i % 3 ? .17 : .25; bar(w, .2, .8, steel, i / 12 * TAU, 10.62, off); bar(w * .46, .215, .6, lume, i / 12 * TAU, 10.62, off); }
+
+  // kadran baskısı: rakamlar, dakika çizgileri, saat aralıkları. Hepsi tek dokuda
+  const print = document.createElement("canvas"), ink = new T.CanvasTexture(print);
+  print.width = print.height = 2048; ink.anisotropy = gl.capabilities.getMaxAnisotropy();
+  function engrave() {
+    const c = print.getContext("2d"), k = 1024 / RIM, xy = (a, r) => [1024 + Math.sin(a) * r * k, 1024 - Math.cos(a) * r * k];
+    c.clearRect(0, 0, 2048, 2048); c.textAlign = "center"; c.textBaseline = "middle";
+    const ray = (a, r0, r1, w, o) => { c.strokeStyle = `rgba(255,255,255,${o})`; c.lineWidth = w; c.beginPath(); c.moveTo(...xy(a, r0)); c.lineTo(...xy(a, r1)); c.stroke(); };
+    for (let i = 0; i < 240; i++) ray(i / 240 * TAU, i % 4 ? 11.12 : 11, 11.3, i % 4 ? 1.6 : 3.4, i % 4 ? .4 : .85);
+    for (let i = 0; i < 12; i++) ray(i / 12 * TAU, 4.4, 9, 1.6, .2);
+    for (let i = 1; i <= 12; i++) for (const [n, r, s, w, o] of [[i, 9.62, 92, 600, .96], [i + 12, 6.98, 46, 500, .62]]) {
+      c.font = `${w} ${s}px "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif`; c.fillStyle = `rgba(255,255,255,${o})`; c.fillText(n, ...xy(i / 12 * TAU, r)); }
+    ink.needsUpdate = true; kick();
+  }
+  { const g = new T.PlaneGeometry(RIM * 2, RIM * 2, 72, 72); g.rotateX(-Math.PI / 2);
+    const m = new T.Mesh(g, bendy(new T.MeshBasicMaterial({ map: ink, transparent: true, depthWrite: false }))); m.position.y = .02; world.add(m); }
+
+  // ibreler: ortası sırtlı, uca doğru sivrilen parlatılmış çelik; hepsi deliğin içinden çıkar
+  function blade(from, to, wide, thick, y, m) {
+    const g = new T.BoxGeometry(1, 1, 1, 2, 1, 26), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const t = .5 - p.getZ(i), w = t < .72 ? .55 + .45 * t / .72 : Math.max(.03, 1 - (t - .72) / .28);
+      p.setXYZ(i, p.getX(i) * wide * w, y + (p.getY(i) > 0 ? thick * (Math.abs(p.getX(i)) < .1 ? w : .25) : 0), -(from + (to - from) * t));
+    }
+    const mesh = new T.Mesh(g.toNonIndexed(), m); mesh.geometry.computeVertexNormals(); mesh.frustumCulled = false; world.add(mesh); return mesh;
+  }
+  const hourHand = blade(1.6, 7.3, .8, .24, .5, hand), minHand = blade(1.6, 10.35, .56, .22, .82, hand);
+  hourHand.add(blade(1.7, 6.5, .34, .012, .745, lume)); minHand.add(blade(1.7, 9.5, .24, .012, 1.045, lume));   // fosfor şeridi
+  const secHand = blade(1.6, 11.1, .11, .08, 1.12, bendy(new T.MeshBasicMaterial({ color: new T.Color(.25, 1.75, 1.95) })));
+
+  /* Haber çizgileri. Açılışta delikten sarmal çizerek çıkar, kendi saatlerine düşer ve uzarlar. */
+  const needleMat = flat({ uniforms: u, vertexShader: `
+    attribute vec4 aAt; attribute vec3 aIs;              // açı, uzaklık, boy, gecikme | rapora girdi mi, sıra
+    uniform float uSweep, uWake, uFew, uGrow, uWide, uPick; varying float vInk, vKeep, vUp, vWarm; ${BEND}
+    void main() {
+      float keep = aIs.x, wake = uWake * exp(-mod(uSweep - aAt.x, 6.2831853) * 3.4), on = 1. - step(.5, abs(uPick - aIs.y));
+      float t = clamp(uGrow * 1.7 - aAt.w * .7, 0., 1.), out_ = 1. - pow(1. - min(1., t * 1.35), 3.), rise = smoothstep(.45, 1., t);
+      float a = aAt.x - (1. - out_) * 5.2, r = mix(1.8, aAt.y, out_);
+      float tall = max(aAt.z * mix(.06, 1., rise) * (1. + sin(rise * 3.1416) * .35) * (1. + wake * .16) * mix(1. - uFew, 1. + uFew * .12, keep), .03) * step(.001, t);
+      vec3 p = position; p.xz *= uWide * (1. + keep * .7 + on * 1.4); p.y *= tall;
+      vKeep = max(keep, on); vInk = mix(.5 + wake * .5, 1., keep) * mix(1., .4, uFew * (1. - keep)); vUp = position.y; vWarm = 9. / (r * r) * (1. - position.y) + (1. - out_);
+      gl_Position = projectionMatrix * bend(modelViewMatrix * vec4(p + vec3(sin(a) * r, 0., -cos(a) * r), 1.));
+    }`, fragmentShader: `
+    varying float vInk, vKeep, vUp, vWarm;
+    void main() {
+      vec3 c = mix(vec3(.62, .70, .76) * mix(.10, 1., vUp * vUp), vec3(.12, .95, 1.08) * mix(.25, 1.9, vUp * vUp), step(.5, vKeep)) * vInk;
+      gl_FragColor = vec4(c + vec3(1., .42, .12) * min(vWarm, 1.6) * .55, 1.); }` });
+  const box = new T.BoxGeometry(1, 1, 1, 1, 14, 1); box.translate(0, .5, 0);
+
+  /* Işıma: sahne kayan noktalı dokuya çizilir, parlak yerler iki boyutta bulanıklaştırılıp üstüne eklenir. */
+  const soft = (o = {}) => new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false, ...o });
+  const holeRT = soft(), fullRT = soft({ depthBuffer: true, samples: 4 }), glowRT = [0, 1, 2].map(() => [soft(), soft()]);
+  const pass = (uniforms, frag) => flat({ depthTest: false, depthWrite: false, uniforms, vertexShader: SCREEN, fragmentShader: `varying vec2 vUv; ${frag}` });
+  const copyMat = pass({ t: { value: null } }, "uniform sampler2D t; void main() { gl_FragColor = texture2D(t, vUv); }");
+  const pickMat = pass({ t: { value: null }, px: { value: new T.Vector2() }, cut: { value: 1 } }, `uniform sampler2D t; uniform vec2 px; uniform float cut;
+    vec3 g(vec2 o) { vec3 c = min(texture2D(t, vUv + o * px).rgb, 12.); float l = max(c.r, max(c.g, c.b)); return c * max(0., l - cut) / max(l, 1e-3); }
+    void main() { gl_FragColor = vec4((g(vec2(-1.)) + g(vec2(1., -1.)) + g(vec2(-1., 1.)) + g(vec2(1.))) * .25, 1.); }`);
+  const blurMat = pass({ t: { value: null }, px: { value: new T.Vector2() } }, `uniform sampler2D t; uniform vec2 px;
+    void main() { vec3 c = texture2D(t, vUv).rgb * .227; vec2 a = px * 1.385, b = px * 3.231;
+      c += (texture2D(t, vUv + a).rgb + texture2D(t, vUv - a).rgb) * .316 + (texture2D(t, vUv + b).rgb + texture2D(t, vUv - b).rgb) * .0703; gl_FragColor = vec4(c, 1.); }`);
+  const endMat = pass({ t: { value: null }, g0: { value: null }, g1: { value: null }, g2: { value: null }, uLow: { value: .4 }, uVeil: { value: 0 }, uTime: u.uTime }, `
+    uniform sampler2D t, g0, g1, g2; uniform float uLow, uVeil, uTime;
+    void main() {
+      vec3 c = texture2D(t, vUv).rgb + texture2D(g0, vUv).rgb * .35 + texture2D(g1, vUv).rgb * .32 + texture2D(g2, vUv).rgb * .38;
+      c *= mix(.14 - uVeil * .1, 1., smoothstep(uLow * mix(.25, .6, uVeil), uLow * (1. + uVeil * .5), vUv.y)); c *= mix(.45 - uVeil * .41, 1., smoothstep(1. - uVeil * .08, .86 - uVeil * .2, vUv.y));      // başlık ve üst satır okunsun
+      c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);
+      c = pow(clamp(c, 0., 1.), vec3(1. / 2.2)); c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 200.;
+      gl_FragColor = vec4(c, 1.); }`);
+  const draw = (m, to) => { quad.material = m; gl.setRenderTarget(to); gl.render(quad, flatCam); };
+
+  let mesh, pts = [], tags = [], dirty = true, stage, running = false, raf = 0, few = 0, fewTo = 0, W0 = 0, H0 = 0;
+  let born = 0, landed = 0, opened = false, inPx = 1;    // açılış hareketi ziyarette bir kez
   const look = { x: 0, y: 0, tx: 0, ty: 0 }, pointer = { x: 0, y: 0, on: false };
   const rnd = i => { const s = Math.sin(i * 127.1) * 43758.5453; return s - Math.floor(s); };
 
-  function paint() {                       // renkler CSS'ten gelir, tema değişince yeniden okunur
-    const read = (name, to) => { const e = document.createElement("i"); e.style.color = `var(${name})`; document.body.append(e); to.set(getComputedStyle(e).color); e.remove(); };
-    read("--ink", u.uInk.value); read("--bg", u.uBg.value); read("--accent", u.uAccent.value);
-    ringMat.color.copy(u.uInk.value); sweepMat.color.copy(u.uAccent.value);
-  }
   function setData(rows, keep) {
     const max = Math.max(1, ...rows.map(r => r.score)), min = Math.min(max - 1, ...rows.map(r => r.score));
     const order = [...rows].sort((a, b) => b.score - a.score), rank = new Map(order.map((r, i) => [r.id, (i + .5) / order.length]));
     pts = rows.map((r, i) => {
-      const s = (r.score - min) / (max - min), a = angle(r.at + (rnd(r.id) - .5) * 14);
-      const p = at(a, .9 + 8.8 * Math.sqrt(rank.get(r.id)) + (rnd(r.id + 7) - .5) * .6);
-      return { ...r, a: (a + TAU) % TAU, x: p.x, z: p.z, tall: .15 + 5 * s ** 1.3, keep: keep.has(r.id), i };
+      const s = (r.score - min) / (max - min), a = angle(r.at + rnd(r.id)), [near, wide] = r.at < 720 ? [7.55, 1.45] : [4.55, 1.95];
+      const p = at(a, near + wide * Math.min(1, Math.max(0, Math.sqrt(rank.get(r.id)) + (rnd(r.id + 7) - .5) * .5)));
+      return { ...r, a, r: Math.hypot(p.x, p.z), x: p.x, z: p.z, tall: .12 + 4.6 * s ** 1.4, keep: keep.has(r.id), i };
     });
-    if (mesh) { world.remove(mesh); mesh.dispose(); mesh.geometry.dispose(); }
+    if (mesh) { world.remove(mesh); mesh.dispose(); mesh.geometry.dispose(); } else landed = performance.now();
     const g = box.clone();
-    g.setAttribute("aAt", new T.InstancedBufferAttribute(new Float32Array(pts.flatMap(p => [p.x, p.z, p.tall, p.a])), 4));
-    g.setAttribute("aIs", new T.InstancedBufferAttribute(new Float32Array(pts.flatMap(p => [p.keep ? 1 : 0, p.i])), 2));
+    g.setAttribute("aAt", new T.InstancedBufferAttribute(new Float32Array(pts.flatMap(p => [p.a, p.r, p.tall, rnd(p.id + 3)])), 4));
+    g.setAttribute("aIs", new T.InstancedBufferAttribute(new Float32Array(pts.flatMap(p => [p.keep ? 1 : 0, p.i, 0])), 3));
     mesh = new T.InstancedMesh(g, needleMat, pts.length); mesh.frustumCulled = false; world.add(mesh);
     u.uPick.value = -1;
     drawTags();
   }
-  /* Etiketler HTML'dir: saatler, en yüksek birkaç olay (önce hepsinden, kaydırınca rapordan) ve imlecin altındaki. */
+  /* Etiketler HTML'dir: en yüksek birkaç olay (önce hepsinden, kaydırınca rapordan) ve imlecin altındaki. */
   function drawTags() {
     if (!stage) return;
-    const apart = list => { const out = []; for (const p of list) if (out.length < 3 && out.every(q => Math.hypot(p.x - q.x, p.z - q.z) > 1.6)) out.push(p); return out; };
+    const apart = list => { const out = []; for (const p of list) if (out.length < 9 && out.every(q => Math.hypot(p.x - q.x, p.z - q.z) > 3)) out.push(p); return out; };
     const top = [...pts].sort((a, b) => b.score - a.score);
-    tags = [0, 6, 12, 18].map(hh => ({ el: h("span", { class: "tag hour" }, `${String(hh).padStart(2, "0")}:00`), v: at(angle(hh * 60), R + 2) }));
+    tags = [];
     for (const [late, list] of [[false, apart(top)], [true, apart(top.filter(p => p.keep))]])
       for (const p of list) { const line = h("span"); tags.push({ el: h("span", { class: "tag name" }, line, h("b", null, puan(p.score)), str(p.title)), line, p, late }); }
     tags.push({ el: h("span", { class: "tag name pick", hidden: true }), pick: true });
@@ -600,47 +742,44 @@ function makeScene(T) {
     dirty = true;
   }
   const v = new T.Vector3();
-  const project = (x, y, z) => { v.set(x, y, z).project(cam); return [(v.x + 1) / 2 * W0, (1 - v.y) / 2 * H0]; };
+  const project = (x, y, z) => { bent(v.set(x, y, z).applyMatrix4(cam.matrixWorldInverse)).applyMatrix4(cam.projectionMatrix); return [(v.x + 1) / 2 * W0, (1 - v.y) / 2 * H0]; };
   const tip = (p, f = few) => p.tall * (p.keep ? 1 + f * .12 : 1 - f);
   /* Ad etiketi çizginin ucundan yukarı çekilir; öbür etiketlere ve yüksek çizgilere değmeyen ilk yükseklik seçilir. */
   function layout() {
     dirty = false;
     for (const late of [false, true]) {
       camera(+late);                       // her durumun yerleşimi kendi kamera açısıyla ölçülür
-      const used = tags.filter(t => t.v).map(t => { const [x, y] = project(t.v.x, 0, t.v.z); return [x - 14, x + 34, y - 12, y + 12]; }), ups = pts.filter(p => !late || p.keep).map(p => [...project(p.x, tip(p, +late), p.z), project(p.x, 0, p.z)[1]]);
+      const [hx, hy] = project(0, 0, 0), hr = 3.7 * H0 / (2 * Math.tan(cam.fov * Math.PI / 360) * u.uFar.value);
+      const used = [[hx - hr, hx + hr, hy - hr, hy + hr]], ups = pts.filter(p => !late || p.keep).map(p => [...project(p.x, tip(p, +late), p.z), project(p.x, 0, p.z)[1]]);
+      let shown = 0;
       for (const t of tags) {
         if (!t.p || t.late !== late) continue;
+        t.lift = 0; if (shown > 2) continue;
         const [x, y] = project(t.p.x, tip(t.p, +late), t.p.z), w = t.el.offsetWidth, hh = t.el.offsetHeight;
-        t.lift = 0;
         for (const left of [0, w]) for (let up = 24; up <= 190 && !t.lift; up += 14) {
           const x0 = x - left, y1 = y - up, y0 = y1 - hh;
           if (x0 < 16 || x0 + w > W0 - 16 || y0 < (late ? 24 : W0 > 640 ? 96 : 128)) continue;
           if (used.some(q => (x0 < q[1] + 16 && x0 + w > q[0] - 16 && y0 < q[3] + 8 && y1 > q[2] - 8) || (x > q[0] - 8 && x < q[1] + 8 && y > q[2] && y0 < q[3]))) continue;
           if (ups.some(q => q[0] > x0 - 4 && q[0] < x0 + w + 4 && q[1] < y1 + 4 && q[2] > y0)) continue;
-          t.lift = up; t.left = left; used.push([x0, x0 + w, y0, y1], [x, x, y1, y]);
+          t.lift = up; t.left = left; shown++; used.push([x0, x0 + w, y0, y1], [x, x, y1, y]);
         }
         t.line.style.height = `${hh + t.lift}px`; t.line.style.bottom = `${-t.lift}px`; t.line.style.left = t.left ? "100%" : "0"; t.h = hh;
       }
     }
     camera(few);
   }
-  function place() {
-    if (dirty) layout();
+  function place(settled) {
+    if (dirty && settled) layout();
     for (const t of tags) {
-      if (t.v) {
-        const [x, y] = project(t.v.x, 0, t.v.z);
-        t.el.style.opacity = y < (few > .3 ? 16 : W0 > 640 ? 90 : 140) || x < 24 || x > W0 - 24 ? 0 : 1;
-        t.el.style.transform = `translate(${x}px,${y}px)`; continue;
-      }
       if (t.pick) {
         const p = pts[u.uPick.value]; t.el.hidden = !p; if (!p) continue;
-        if (t.id !== p.id) { t.id = p.id; t.el.replaceChildren(h("b", null, puan(p.score)), str(p.title)); }
+        if (t.id !== p.id) { t.id = p.id; t.el.replaceChildren(h("b", null, puan(p.score)), str(p.title), h("i", null, `${String(Math.floor(p.at / 60)).padStart(2, "0")}:${String(p.at % 60).padStart(2, "0")}`)); }
         const [x, y] = project(p.x, tip(p), p.z);
         t.el.style.transform = `translate(${x > W0 - 280 ? x - 270 : x}px,${y}px)`; continue;
       }
-      const [x, y] = project(t.p.x, tip(t.p), t.p.z), on = t.lift && t.late === few > .5 && u.uGrow.value > .8 && u.uPick.value < 0;
+      const [x, y] = project(t.p.x, tip(t.p), t.p.z), on = settled && t.lift && t.late === few > .5 && u.uPick.value < 0;
       t.el.style.opacity = on ? 1 : 0;
-      t.el.style.transform = `translate(${x - (t.left || 0)}px,${y - t.lift - t.h}px)`;
+      t.el.style.transform = `translate(${x - (t.left || 0)}px,${y - (t.lift || 0) - (t.h || 0)}px)`;
     }
   }
   function nearest(px, py, reach) {
@@ -654,58 +793,94 @@ function makeScene(T) {
     }
     return best;
   }
-  function camera(few) {
-    const tall = H0 > W0, up = (tall ? .84 : .44) + few * .36 + look.y * .05, side = look.x * .12 - .12;
-    const far = (tall ? 47 * H0 / W0 : Math.max(38, 64 * H0 / W0));
+  /* `few`: kaydırma (0 açılış, 1 yalnızca rapor). `intro`: 1'den 0'a; kamera deliğin tepesinden geri çekilip yatar. */
+  function camera(few, intro = 0) {
+    const tall = H0 > W0, up = (tall ? .9 : .6) + few * .34 + look.y * .05 + intro * (tall ? .6 : .9), side = look.x * .14 - .1 + intro * 1.1;
+    const far = (tall ? 54 * H0 / W0 : Math.max(48, 77 * H0 / W0)) * (1 - intro * .72);
     cam.aspect = W0 / H0;
     cam.position.set(Math.sin(side) * Math.cos(up) * far, Math.sin(up) * far, Math.cos(side) * Math.cos(up) * far);
     cam.lookAt(0, 0, 0);
-    cam.setViewOffset(W0, H0, tall ? 0 : -W0 * .05, H0 * (tall ? .055 + few * .03 : .01 + few * .04), W0, H0);   // sözlere yer aç
-    cam.updateMatrixWorld();
-    const perUnit = H0 / (2 * Math.tan(cam.fov * Math.PI / 360) * far);
-    u.uWide.value = Math.max(.045, 1.3 / perUnit);
+    cam.setViewOffset(W0, H0, 0, H0 * (tall ? .075 : .09), W0, H0);   // sözlere yer aç
+    cam.updateMatrixWorld(); u.uFar.value = far;
+    u.uInv.value.copy(cam.projectionMatrixInverse); u.uCam.value.copy(cam.matrixWorld); u.uEye.value.copy(cam.position);
+    u.uWide.value = Math.max(.05, 1.25 / (H0 / (2 * Math.tan(cam.fov * Math.PI / 360) * far)));
   }
+  /* Akıcılık çözünürlükten önce gelir: kareler gecikirse bir alt basamağa inilir. [piksel oranı, deliğin piksel oranı] */
+  const STEPS = [[2, 1.1], [1.5, .9], [1.25, .75], [1, .6], [1, .42], [.75, .3]];
+  let frozen = false, warm = false, step = matchMedia("(pointer: coarse)").matches ? 1 : 0, slow = 0, counted = 0, before = 0;
   function size() {
     if (!stage) return;
-    W0 = stage.clientWidth; H0 = stage.clientHeight; dirty = true;
-    gl.setPixelRatio(Math.min(2, devicePixelRatio)); gl.setSize(W0, H0, false);
+    W0 = stage.clientWidth; H0 = stage.clientHeight; dirty = true; if (!W0) return;
+    inPx = Math.min(STEPS[step][0], devicePixelRatio); gl.setPixelRatio(inPx); gl.setSize(W0, H0, false);
+    const w = Math.max(8, W0 * inPx | 0), hh = Math.max(8, H0 * inPx | 0), k = Math.min(1, STEPS[step][1] / inPx);
+    fullRT.setSize(w, hh); holeRT.setSize(w * k | 0, hh * k | 0);
+    glowRT.forEach((g, i) => g.forEach(t => t.setSize(Math.max(2, w >> i + 2), Math.max(2, hh >> i + 2))));
     kick();
   }
+  function pace(now) {
+    const dt = Math.min(400, now - before), first = !before; before = now;
+    if (first || dt <= 0) return;
+    slow += dt; if (++counted < 24 && (slow < 1500 || counted < 4)) return;
+    const mean = slow / counted; slow = counted = 0;
+    if (mean < 25) return;
+    if (step < STEPS.length - 1) { step = Math.min(STEPS.length - 1, step + (mean > 60 ? 2 : 1)); size(); }
+    else if (mean > 80) { frozen = opened = true; run(false); kick(); }      // ekran kartı yok gibi: sahne durur, saat ilerler
+  }
+  let clock = { min: 0, key: "" };
+  function hands(spin) {
+    const d = new Date(), key = `${d.getUTCHours()}:${d.getUTCMinutes()}`;
+    if (key !== clock.key) { const p = ist(d); clock = { key, min: +p.hour * 60 + +p.minute }; }
+    const s = d.getUTCSeconds() + d.getUTCMilliseconds() / 1000, m = clock.min + s / 60;
+    hourHand.rotation.y = -(m / 720 * TAU - spin * TAU * .75); minHand.rotation.y = -(m / 60 * TAU - spin * TAU * 4);
+    u.uSweep.value = (Math.floor(s * 8) / 8 / 60 * TAU - spin * TAU * 5 + TAU * 9) % TAU;   // saniye, mekanik saat gibi saniyede sekiz adım
+    secHand.rotation.y = -u.uSweep.value;
+  }
   function frame(now) {
-    if (!stage || !mesh || !W0) return;
-    const still = calm.matches, t = (now - born) / 1000;
+    if (!stage || !W0) return;
+    const still = calm.matches || frozen, t = opened || still ? 1 : Math.min(1, Math.max(0, now - born) / 2800), intro = still ? 0 : (1 - t) ** 3;
+    if (t === 1) opened = true;
     few += still ? fewTo - few : (fewTo - few) * .14;
     if (Math.abs(fewTo - few) < .001) few = fewTo;
     look.x += (look.tx - look.x) * .05; look.y += (look.ty - look.y) * .05;
-    u.uGrow.value = still ? 1 : Math.min(1, t / 2.2);
-    u.uWake.value = still ? 0 : 1 - few;
-    u.uSweep.value = still ? angle(720) : (t * .22) % TAU;
-    arm.rotation.y = -u.uSweep.value; sweepMat.opacity = still ? 0 : .6 * (1 - few);
-    u.uFew.value = few;
-    camera(few);
-    if (pointer.moved) { pointer.moved = false; u.uPick.value = pointer.on ? nearest(pointer.x, pointer.y, 16) : -1; stage.style.cursor = u.uPick.value >= 0 ? "pointer" : ""; }
-    gl.render(world, cam); place();
+    u.uTime.value = still ? 4 : now / 1000 % 3600; u.uHeat.value = 1 + intro * 1.6;
+    u.uGrow.value = still ? 1 : Math.min(1, Math.max(0, now - Math.max(landed, born + 350)) / 2600);
+    u.uWake.value = still ? 0 : 1 - few; u.uFew.value = few; secHand.visible = !still;
+    hands(intro); camera(few, intro);
+    if (pointer.moved) { pointer.moved = false; u.uPick.value = pointer.on && u.uGrow.value === 1 ? nearest(pointer.x, pointer.y, 16) : -1; stage.style.cursor = u.uPick.value >= 0 ? "pointer" : ""; }
+    draw(holeMat, holeRT);
+    copyMat.uniforms.t.value = holeRT.texture; draw(copyMat, fullRT);
+    gl.autoClear = false; gl.clearDepth(); gl.render(world, cam); gl.autoClear = true;
+    glowRT.forEach(([a, b], i) => {
+      const from = i ? glowRT[i - 1][0] : fullRT, w = a.width, hh = a.height;
+      pickMat.uniforms.t.value = from.texture; pickMat.uniforms.px.value.set(1 / from.width, 1 / from.height); pickMat.uniforms.cut.value = i ? 0 : 1.05; draw(pickMat, a);
+      blurMat.uniforms.t.value = a.texture; blurMat.uniforms.px.value.set(1 / w, 0); draw(blurMat, b);
+      blurMat.uniforms.t.value = b.texture; blurMat.uniforms.px.value.set(0, 1 / hh); draw(blurMat, a);
+      endMat.uniforms[`g${i}`].value = a.texture;
+    });
+    endMat.uniforms.t.value = fullRT.texture; endMat.uniforms.uLow.value = H0 > W0 ? .34 : .36; endMat.uniforms.uVeil.value = Math.min(1, intro * 2); draw(endMat, null);
+    place(t === 1 && u.uGrow.value === 1);
     stage.classList.add("ready");
+    if (!warm) { warm = true; born = performance.now(); if (mesh) landed = born; }       // ilk kare derlemeyle geçer, hareket ondan sonra başlar
   }
-  const loop = now => { raf = requestAnimationFrame(loop); frame(now); };
+  const loop = now => { raf = requestAnimationFrame(loop); frame(now); pace(now); };
   const kick = () => { if (!running) frame(performance.now()); };
-  const seen = new IntersectionObserver(e => run(e.at(-1).isIntersecting));
+  let inView = false;
+  const seen = new IntersectionObserver(e => { inView = e.at(-1).isIntersecting; run(inView); });
   function run(on) {
-    on &&= !document.hidden && !!stage && !calm.matches;      // hareket istenmiyorsa yalnızca bir şey değişince çizilir
+    on &&= !document.hidden && !!stage && !calm.matches && !frozen;      // hareket istenmiyorsa yalnızca bir şey değişince çizilir
     if (on === running) return;
-    running = on; cancelAnimationFrame(raf);
+    running = on; cancelAnimationFrame(raf); slow = counted = before = 0;
     if (on) raf = requestAnimationFrame(loop);
   }
   const resized = new ResizeObserver(size);
   document.addEventListener("visibilitychange", () => run(!!stage && stage.getBoundingClientRect().bottom > 0));
-  const repaint = () => { paint(); kick(); };
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", repaint);
-  new MutationObserver(repaint).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  setInterval(() => { if (stage && inView && (calm.matches || frozen) && !document.hidden) kick(); }, 30e3);     // duran sahnede de saat doğru kalsın
+  engrave(); document.fonts?.load('600 92px "Schibsted Grotesk"', "0123456789").then(engrave, () => {});
 
   return {
     attach(el) {
-      this.detach(); stage = el; born = performance.now(); few = fewTo = 0;
-      el.prepend(canvas); paint(); drawTags();
+      this.detach(); stage = el; born = performance.now(); if (mesh) landed = born; few = fewTo = 0;
+      el.prepend(canvas); drawTags();
       el.addEventListener("pointermove", e => {
         const r = el.getBoundingClientRect(); pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top;
         pointer.on = !e.target.closest("a"); pointer.moved = true; kick();
@@ -781,7 +956,7 @@ function viewHome() {
   const many = h("span", null, "Dünden bugüne bütün olaylar."), left = h("span", null, "Geriye önemlileri kalıyor.");
   const stage = h("div", { class: "stage" }, h("div", { class: "tags", "aria-hidden": "true" }),
     h("div", { class: "words" }, h("h1", null, many, " ", left),
-      h("p", null, h("span", { class: "how" }, "Her çizgi bir olay: boyu etki puanı, yönü saati. Aynı olayı anlatan haberler tek çizgide birleşir.", h("br")),
+      h("p", null, h("span", { class: "how" }, "Her çizgi bir olay: boyu etki puanı, yeri son haberinin saati. Dış halka gece yarısından öğlene, iç halka öğleden geceye.", h("br")),
         h("a", { class: "text", href: "#bugun" }, "Bugünü oku"))));
   const hero = h("section", { class: "hero" }, stage);
   const rep = h("div"), side = h("div", { hidden: true });

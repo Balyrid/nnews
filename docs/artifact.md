@@ -23,7 +23,7 @@ Site, sunucu olmadan claude.ai'de özel bir sayfa olarak da yaşayabilir:
 | Yol | İçerik |
 |---|---|
 | `radar/live` | son güncelleme zamanı ve "Şu an öne çıkanlar" |
-| `radar/field` | açılış sahnesi: dünden bugüne olayların kimliği, puanı, günün dakikası ve başlığı |
+| `radar/field` | açılıştaki saat: dünden bugüne olayların kimliği, puanı, son haberinin günün kaçıncı dakikası olduğu ve başlığı |
 | `radar/index` | arşiv günleri, hisse → olaylar ve rapor maddeleri (30 gün), olay kümeleri |
 | `radar/status` | kaynak durumu |
 | `events/b<n>` | 100'lük olay kümeleri (olay 512 → `b5`); birleşen olay `{"m": yeni kimlik}` |
