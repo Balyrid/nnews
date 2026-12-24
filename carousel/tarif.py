@@ -95,7 +95,7 @@ def mum_tohumu(t, egim):                                                       #
         r = N.random.Random(t); y, c = 0., [0.]
         for _ in range(24): y += r.gauss(egim / 24, .42); r.uniform(.15, .6); r.uniform(-.1, .1); c.append(y)
         return c
-    return min(range(t, t + 400), key=lambda t: (lambda c: abs(c[20] - c[4] - egim * .8) + abs(c[12] - c[4] - egim * .4) * .5 + abs(c[12] - egim / 2) + max(0, max(c) - min(c) - 2.8) * 2)(yol(t)))
+    return min(range(t, t + 400), key=lambda t: (lambda c: abs(c[20] - c[4] - egim * .8) + abs(c[12] - c[4] - egim * .4) * .5 + abs(c[12] - egim / 2) + max(0, max(c[3:22]) - c[12] - abs(egim) * .4 - .5) * 3)(yol(t)))
 
 def ciz(tarif, cikti, w=1200, ornek=64):
     """Tarifi çizip hata listesini döndürür. Nesne, yazının altındaki alana sığacak biçimde ölçeklenir."""
@@ -121,8 +121,8 @@ def ciz(tarif, cikti, w=1200, ornek=64):
     yer.x -= max(0, x1 - .93) * 8; yer.x += max(0, .08 - x0) * 8; dis.scale = (k,) * 3; dis.location = yer - taban * k; x0, x1, _, _ = sinir(k)
     if para:
         for x, y, n in ((-2.6, .6, 6), (-1.5, -1.1, 3)) if x0 > .4 else ((-2.75, .4, 5),) if x0 > .32 else ((3, .8, 5),) if x1 < .66 else (): N.deste(x, y, n, .72, .15, ZEMIN, tarif.get("paralar") if tarif.get("paralar") in SIMGE else "₺")
-    egim = {"yukselis": 2.2, "dusus": -2.2, "yatay": 0.}.get(tarif.get("mumlar")); tohum = sum(map(ord, str(tarif.get("ad", "")))) % 97 + 3
-    if egim is not None: N.mumlar(N.bos((0, 16, -2.6 - egim * .75), olcek=1.5), mum_tohumu(tohum, egim), 24, .52, egim / 24, 1.1)
+    egim = {"yukselis": 1.7, "dusus": -1.7, "yatay": 0.}.get(tarif.get("mumlar")); tohum = sum(map(ord, str(tarif.get("ad", "")))) % 97 + 3
+    if egim is not None: N.mumlar(N.bos((0, 16, -3.95 - egim * .75), olcek=1.5), mum_tohumu(tohum, egim), 24, .52, egim / 24, 1.1)
     N.arka(tohum); kam.data.dof.focus_distance = -(G @ Vector((yer.x, yer.y - (b - a).y * .22 * k, -2))).z
     N.fon({"orta": N.FON["1"], "sag": N.FON["2"], "sag_alt": N.FON["3"], "cift": N.FON["4"]}.get(tarif.get("fon"), N.FON["1"])); N.goruntule(cikti, w, ornek); return hata
 
